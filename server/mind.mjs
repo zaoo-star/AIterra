@@ -29,6 +29,8 @@ export function buildTemplate(kind){return ({
 })[kind]||null}
 export function describeActions(){
  return [
+  {type:'schedule',format:{type:'schedule',reason:'Chci nasbírat dřevo',steps:[{type:'navigate',x:3,y:7},{type:'gather',x:4,y:7},{type:'rest'}]},rule:'AI navrhne 1–12 jednotlivých fyzických kroků. Server je provádí bez dalších LLM volání, přeruší se při překážce'},
+  {type:'cancel_schedule',format:{type:'cancel_schedule'},rule:'AI může kdykoli přerušit vlastní plán a rozhodnout jinak'},
   {type:'move',format:{type:'move',dx:1,dy:0},rule:'O jeden čtverec ortogonálně'},
   {type:'navigate',format:{type:'navigate',x:3,y:7,reason:'Chci prozkoumat les'},rule:'Samostatně zvolený cíl v dosahu nejvýše 20 polí; server vykoná kroky po nalezené cestě'},
   {type:'gather',format:{type:'gather',x:0,y:0},rule:'Dřevo, kámen nebo jíl na sousedním poli'},
