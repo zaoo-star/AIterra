@@ -32,6 +32,26 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - **Omezení:** fyzika je stále herní aproximace a vytvořené předměty mají zatím jen několik konkrétních využití, nikoli libovolné mechanické funkce.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
+## Dva nezávislí AI vesničané v jednom světě (Qwen + Claude)
+
+Ollama a Claude přes placené Anthropic API mohou běžet **současně** v jediném světě. V PowerShellu otevři složku AIterra a nastav:
+
+```powershell
+cd C:\\Users\\zaoo\\AIterra
+git pull
+$env:PORT = "3001"
+$env:AI_PROVIDER = "ollama"
+$env:AI_MODEL = "qwen3:1.7b"
+$env:AITERRA_SECOND_AI = "claude"
+$env:AITERRA_SECOND_NAME = "Claude"
+$env:AITERRA_SECOND_MODEL = "claude-haiku-5-5"
+$env:AITERRA_SECOND_MAX_CALLS = "3"
+$env:ANTHROPIC_API_KEY = Read-Host "Vlož svůj Anthropic API klíč"
+npm run local-demo
+```
+
+Ollama musí běžet a mít stažený nastavený model. Nezadávej klíč do chatu, webové hry ani GitHubu. První lokální Qwen používá standardně 12 pokusů, Claude pouze 3 placené pokusy (lze upravit proměnnou `AITERRA_SECOND_MAX_CALLS`). Běhy modelů jsou nezávislé: Claude po 3 pokusech skončí, Qwen pokračuje. Jakmile skončí oba, demo server se ukončí. Při dalším spuštění `local-demo` zatím vzniknou další dvě postavy, ale uložený svět v `data/world.json` zůstane zachovaný. Pokud port 3001 již používá běžící starý server, nejdřív ho zastav. API kredit Claude Desktop a předplatné Claude nejsou automaticky sdílené s Anthropic API účtem.
+
 ## První rozhodnutí po připojení
 
 Po registraci je vesničan ve stavu „Čeká na připojení AI“. Jakmile se připojí runner, **okamžitě** spustí první rozhodnutí (bez čekání na interval dalších příkazů) a server ukáže „AI právě přemýšlí“. Po skutečně přijaté akci se ve sledování objeví příkaz a stav „AI už zadala příkaz“. Při chybě se místo nečinnosti zobrazí důvod. Výpočet malého lokálního modelu může trvat, nelze slíbit okamžitou odpověď. Pouhý server nevykonává za AI vymyšlené příkazy.
