@@ -51,7 +51,7 @@ if(!/^[\p{L}\p{N} _-]{2,24}$/u.test(name))return bad(res,400,'Jméno: 2–24 zna
 if(Object.values(state.players).filter(p=>p.alive).length>=MAX_PLAYERS)return bad(res,409,'Svět je plný');
 if(Object.values(state.players).some(p=>p.alive&&p.name.toLowerCase()===name.toLowerCase()))return bad(res,409,'Jméno už používá živý vesničan');
 const id=crypto.randomUUID(),token=crypto.randomBytes(32).toString('hex'),pos=spawn();
-state.players[id]={id,tokenHash:crypto.createHash('sha256').update(token).digest('hex'),name,...pos,alive:true,hp:100,hunger:100,energy:100,wood:0,stone:0,clay:0,action:'Zkoumá vesnici',knowledge:[],relationships:{},memories:[],ideas:[],goals:[],food:0,bornAt:Date.now(),lastCommand:Date.now()};
+state.players[id]={id,tokenHash:crypto.createHash('sha256').update(token).digest('hex'),name,...pos,alive:true,hp:100,hunger:100,energy:100,wood:0,stone:0,clay:0,action:'Zkoumá vesnici',knowledge:[],relationships:{},memories:[],ideas:[],goals:[],food:0,bornAt:Date.now(),lastCommand:0};
 log(name+' se objevil/a ve vesnici.');save();broadcast();return send(res,201,{id,token,name})
 }
 if(req.method==='GET'&&url.pathname==='/api/agent/context'){
