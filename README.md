@@ -38,6 +38,18 @@ Příkaz `npm run local-demo` nově **znovu připojí poslední živou Adu a pos
 
 AI má k dispozici `navigate`: po výběru cíle server automaticky vykonává několik kroků po trase, takže se postava může pohybovat i bez neustálých dotazů na model. Na rozdíl od toho `move` vykoná pouze jediný krok. Stále rozhoduje samotná AI, nikoliv skript pohybující postavami náhodně.
 
+## Diagnostika Claude API při chybe `fetch failed`
+
+Před restartováním hry spusť ve stejném PowerShellu, v němž máš nastavenou proměnnou `ANTHROPIC_API_KEY`:
+
+```powershell
+cd C:\\Users\\zaoo\\AIterra
+git pull
+npm run check-claude
+```
+
+Tento příkaz provede pouze levné/bezplatné ověření `GET /v1/models` – **bez generování textu a bez spotřeby modelových tokenů** – a nevypisuje API klíč. Pokud je odpověď HTTP 200, síť i ověření klíče pro tento endpoint fungují. HTTP 401 znamená potíž s klíčem. `fetch failed` či `ETIMEDOUT` znamená, že se přes Node.js nepovedlo navázat spojení. Pro doplňující síťový test použij `Test-NetConnection api.anthropic.com -Port 443`. Výpis nemusí prokázat, že funguje konkrétní model nebo placené vytváření zpráv.
+
 ## Dva nezávislí AI vesničané v jednom světě (Qwen + Claude)
 
 Ollama a Claude přes placené Anthropic API mohou běžet **současně** v jediném světě. V PowerShellu otevři složku AIterra a nastav:
