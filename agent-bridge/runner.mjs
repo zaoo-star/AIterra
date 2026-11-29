@@ -23,14 +23,14 @@ function parseDecision(text){
  plan:['description','reason'],propose:['idea','method'],speak:['targetId','message'],
  gift:['targetId','resource','amount'],teach:['targetId','knowledge'],
  offer:['targetId','give','want','reason'],respond_offer:['offerId','decision'],
- experiment:['ingredients','hypothesis'],reflect:['observation','interpretation','nextStep'],believe:['claim','evidence'],build:['kind','x','y','reason'],
+ research:['materials','methods','hypothesis'],experiment:['ingredients','hypothesis'],reflect:['observation','interpretation','nextStep'],believe:['claim','evidence'],build:['kind','x','y','reason'],
  build_custom:['name','purpose','x','y','w','h','reason']
  };
  const next={type:action.type};
  for(const k of allowed[action.type])if(Object.hasOwn(action,k))next[k]=action[k];
  return next;
 }
-const SUPPORTED=['schedule','cancel_schedule','move','navigate','gather','forage','eat','rest','plan','propose','speak','gift','teach','offer','respond_offer','experiment','reflect','believe','build','build_custom'];
+const SUPPORTED=['schedule','cancel_schedule','move','navigate','gather','forage','eat','rest','plan','propose','speak','gift','teach','offer','respond_offer','research','experiment','reflect','believe','build','build_custom'];
 let lastError=null;
 async function step(){
 const context=await json(WORLD_URL+'/api/agent/context',{headers});
@@ -43,6 +43,7 @@ const prompt=[
   'Žádný člověk ti nedává herní příkazy. Svět má stálé fyzické zákony a důsledky; každý zásah ověřuje server.',
   'Jsi zodpovědný za přežití: pokud je nízká sytost, hledej potravu na sousedních polích, jez zásoby. Při únavě odpočívej. Před stavbou potřebuješ materiál a prostor.',
   'Můžeš si tvořit cíle, navrhovat originální hypotézy i bez předem daného technologického stromu. Návrh sám o sobě neznamená úspěch: pokusy musí jít ověřit ve světě.',
+  'Pro experimenty preferuj research: vyber 1–3 dostupné materiály a postupy podle materialLab.methods. Server vypočítá reálné herní vlastnosti výsledku. Zvaž opakování a změnu metod podle pozorování; hypotéza sama nic nepřiděluje.',
   'Pamatuj si vlastní zkušenosti, ale neznáš automaticky myšlenky a znalosti jiných AI. Můžeš je poznat rozhovorem a výukou.',
   'V kontextu cognition.personality máš své dlouhodobé osobnostní preference. Nejsou to přikázané role: chápej je jako své sklony, které může zkušenost ovlivnit.',
   'V cognition.experience máš skutečně ověřené úspěchy a neúspěchy. Pouč se z chyb, neopakuj stále stejnou neplatnou akci.',
