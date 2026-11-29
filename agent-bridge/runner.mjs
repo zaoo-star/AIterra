@@ -6,8 +6,8 @@ const PROVIDER=(process.env.AI_PROVIDER||'openai').toLowerCase();
 const IS_LOCAL=PROVIDER==='ollama';
 const IS_CLAUDE=PROVIDER==='anthropic'||PROVIDER==='claude';
 const API_KEY=IS_CLAUDE?(process.env.ANTHROPIC_API_KEY||process.env.AI_API_KEY||''):(process.env.AI_API_KEY||'');
-const API_URL=IS_CLAUDE?'https://api.anthropic.com/v1/messages':process.env.AI_CHAT_URL||(IS_LOCAL?'http://127.0.0.1:11434/api/chat':'https://api.openai.com/v1/chat/completions');
-const MODEL=process.env.AI_MODEL||(IS_LOCAL?'qwen3:4b':IS_CLAUDE?'claude-haiku-4-5':'');
+const API_URL=IS_CLAUDE?(process.env.NODE_ENV==='test'&&/^http:\/\/127\.0\.0\.1:\d+\/v1\/messages$/.test(process.env.AITERRA_TEST_ANTHROPIC_URL||'')?process.env.AITERRA_TEST_ANTHROPIC_URL:'https://api.anthropic.com/v1/messages'):process.env.AI_CHAT_URL||(IS_LOCAL?'http://127.0.0.1:11434/api/chat':'https://api.openai.com/v1/chat/completions');
+const MODEL=process.env.AI_MODEL||(IS_LOCAL?'qwen3:4b':IS_CLAUDE?'claude-haiku-5-5':'');
 const INTERVAL=Number(process.env.AGENT_INTERVAL_MS||15000);
 const MAX_CALLS=Number(process.env.AGENT_MAX_CALLS||20);
 const LOCAL_TIMEOUT=Number(process.env.AITERRA_AI_TIMEOUT_MS||300000);
@@ -121,7 +121,7 @@ async function askModel(chatMessages,maxTokens){
  if(IS_CLAUDE)return json(API_URL,{method:'POST',headers:{
   'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01'
  },body:JSON.stringify({
-  model:MODEL,max_tokens:Math.max(384,maxTokens),
+  model:MODEL,max_tokens:Math.max(1200,maxTokens),output_config:{effort:'low'},
   system:chatMessages.find(m=>m.role==='system')?.content||'',
   messages:chatMessages.filter(m=>m.role!=='system')
  })});
