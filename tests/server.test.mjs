@@ -25,6 +25,13 @@ r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}
 r=await fetch(base+'/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'move',dx:1,dy:0})});assert.equal(r.status,401);
 r=await fetch(base+'/api/world');w=await r.json();assert.equal(w.people.length,1);assert.equal(w.people[0].name,'Tester');assert.equal(Object.hasOwn(w.people[0],'tokenHash'),false);
 r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'move',dx:2,dy:0})});assert.equal(r.status,400);
+await new Promise(r=>setTimeout(r,900));
+r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'plan',description:'Chci postavit chatu',reason:'Potřebuji přístřeší'})});assert.equal(r.status,200);
+r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const after=await r.json();
+assert.equal(after.person.goals[0].description,'Chci postavit chatu');
+assert.ok(after.person.memories.some(m=>m.type==='goal'));
+assert.ok(after.actions.some(a=>a.type==='build_custom'));
+assert.ok(after.actions.some(a=>a.type==='speak'));
 assert.ok(fs.existsSync(path.join(dir,'world.json')));
 const html=await (await fetch(base+'/')).text();assert.equal(html.includes('AIterra'),true);assert.equal(html.includes('data-move='),false);assert.equal(html.includes('joinButton'),false);
 }finally{child.kill('SIGTERM');fs.rmSync(dir,{recursive:true,force:true})}
