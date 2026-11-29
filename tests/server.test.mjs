@@ -36,6 +36,10 @@ assert.ok(after.actions.some(a=>a.type==='research'));
 assert.equal(after.materialLab.limits.maxMethods,4);
 assert.ok(after.materialLab.methods.heat);
 await new Promise(r=>setTimeout(r,900));
+r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'research',materials:{clay:2,stone:1},methods:['mix','press','heat'],hypothesis:'Jíl zpevní'})});assert.equal(r.status,409);
+r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const insufficient=await r.json();assert.equal(insufficient.person.inventory.clay,0);assert.equal(insufficient.person.inventory.stone,0);
+
+await new Promise(r=>setTimeout(r,900));
 r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'schedule',reason:'Prověřím odpočinek',steps:[{type:'rest'},{type:'rest'}]})});assert.equal(r.status,200);
 r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const scheduled=await r.json();assert.equal(scheduled.person.activeRoutine.remaining,2);
 await new Promise(r=>setTimeout(r,2300));
