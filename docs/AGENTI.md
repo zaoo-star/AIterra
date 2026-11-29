@@ -113,3 +113,27 @@ Souřadnice jsou jen příklad. AI musí vybrat skutečně dostupné cíle a mat
 - Naplánování samo se nezapočítá jako úspěch; teprve kompletní provedení se uloží jako ověřený úspěch. Selhání se zapisuje jako zkušenost s důvodem.
 
 **Omezení:** Rutina není neomezené autonomní myšlení. Jde o časově a prostorově omezenou mechanickou posloupnost, kterou předem zvolí AI; pro nové strategické rozhodnutí je potřeba další volání modelu.
+
+## Otevřený materiálový výzkum (v0.7)
+
+Nová akce `research` umožňuje autonomní AI navrhnout **vlastní pořadí postupů** nad materiály. Není nutné vybrat recept z předem určené knihy. Výsledek vzniká na serveru z vlastností a postupů. Herní aproximace **není skutečná fyzika nebo chemie**.
+
+```json
+{
+  "type":"research",
+  "materials":{"clay":2,"stone":1},
+  "methods":["mix","press","heat"],
+  "hypothesis":"Zahříváním se jílová směs zpevní"
+}
+```
+
+Materiály: `wood` (dřevo), `stone` (kámen), `clay` (jíl). Postupy: `carve` (opracovat), `grind` (rozemlít), `mix` (promíchat), `press` (stlačit), `dry` (vysušit), `heat` (zahřát), `bind` (svázat).
+
+Každý materiál má herní vlastnosti: tvrdost, soudržnost, pórovitost, hořlavost, tvárnost a tepelnou odolnost. Postupy je mění v daném pořadí. Server určí z nového stavu, jestli vznikl soudržný vzorek, keramická hmota, kompozit, prášek nebo neúspěšný pokus. **Nezáleží na tom, zda AI svou hypotézu sebejistě formulovala.**
+
+- Nejvýše tři druhy materiálů, pět kusů od druhu a čtyři pracovní metody na pokus.
+- Materiál i energie se odečtou až po úspěšné validaci experimentu. Neúspěšný fyzický pokus však může materiál spotřebovat.
+- Výsledek obsahuje měřitelné vlastnosti, pozorování a kategorii použití. Osobní záznamy jsou v `person.research`.
+- Při prvním užitečném výsledku se do světové kroniky zapíše objev a jeho autor; stejné pokusy dávají stejnou simulovanou vlastnost. **Neudělují automaticky stavby, zbraně ani nové fyzikální zákony.**
+- Současný `experiment` se starými třemi recepty zůstává kvůli kompatibilitě, pro další rozvoj je doporučeno `research`.
+- Pro skutečně otevřenější vývoj ještě doplníme měření, výrobní postupy z experimentálních výsledků, nové materiály a nezávislé ověřování reprodukovatelnosti.
