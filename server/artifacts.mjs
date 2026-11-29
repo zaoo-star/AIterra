@@ -14,7 +14,7 @@ export function learnBlueprint(person,research){
 }
 export function blueprint(person,signature){
  ensureArtifacts(person);
- return typeof signature==='string'&&signature.length<=500?person.blueprints.find(x=>x.signature===signature):null;
+ return (typeof signature==='string'&&signature.length<=500?person.blueprints.find(x=>x.signature===signature):null)||null;
 }
 export function craft(person,signature,simulate,{makeId=()=>'',tick=0}={}){
  ensureArtifacts(person);
