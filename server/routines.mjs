@@ -41,7 +41,8 @@ export function advanceRoutine(p,state,env,tick){
   return {status:'progress',outcome};
  };
  if(!p.alive)return fail('Postava už nežije');
- if(p.hunger<18||p.energy<9)return fail('Hlad nebo vyčerpání vyžaduje nové rozhodnutí AI');
+ const nextKind=r.steps[r.index]?.type;
+ if((p.hunger<18&&nextKind!=='eat')||(p.energy<9&&nextKind!=='rest'&&nextKind!=='eat'))return fail('Hlad nebo vyčerpání vyžaduje nové rozhodnutí AI');
  if(tick-r.createdAtTick>MAX_STEPS_RUNNING)return fail('Plán překročil časový limit');
  const step=r.steps[r.index];
  if(!step)return fail('Neplatná pozice v plánu');
