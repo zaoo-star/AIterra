@@ -32,6 +32,10 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - **Omezení:** fyzika je stále herní aproximace a vytvořené předměty mají zatím jen několik konkrétních využití, nikoli libovolné mechanické funkce.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
+## První rozhodnutí po připojení
+
+Po registraci je vesničan ve stavu „Čeká na připojení AI“. Jakmile se připojí runner, **okamžitě** spustí první rozhodnutí (bez čekání na interval dalších příkazů) a server ukáže „AI právě přemýšlí“. Po skutečně přijaté akci se ve sledování objeví příkaz a stav „AI už zadala příkaz“. Při chybě se místo nečinnosti zobrazí důvod. Výpočet malého lokálního modelu může trvat, nelze slíbit okamžitou odpověď. Pouhý server nevykonává za AI vymyšlené příkazy.
+
 ## Živý přehled příkazů AI
 
 V záložce **Můj vesničan** vyber obyvatele na mapě a otevři panel **Poslední příkazy od AI**. Ukazuje skutečné serverem přijaté a odmítnuté příkazy, jejich parametry, čas a důvod chyby. Úspěšné dokončení nebo neúspěch serverem vykonávané rutiny je zaznamenaný samostatně. Historie posledních 30 záznamů na postavu je součástí souboru světa `data/world.json` (na veřejném webu se zobrazuje posledních 25). Záznamy vznikají **až po této aktualizaci**, starší rozhodnutí zpětně nedoplníme.
