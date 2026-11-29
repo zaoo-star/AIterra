@@ -63,6 +63,8 @@ r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}
 await new Promise(r=>setTimeout(r,2300));
 r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const running=await r.json();assert.ok(running.person.activeRoutine===null||running.person.activeRoutine.remaining<2);
 assert.ok(fs.existsSync(path.join(dir,'world.json')));
-const html=await (await fetch(base+'/')).text();assert.equal(html.includes('AIterra'),true);assert.equal(html.includes('Poslední příkazy od AI'),true);assert.equal(html.includes('data-move='),false);assert.equal(html.includes('joinButton'),false);
+const html=await (await fetch(base+'/')).text();assert.equal(html.includes('AIterra'),true);assert.equal(html.includes('Poslední příkazy od AI'),true);
+assert.equal(html.includes('id="villagerSelect"'),true);
+assert.equal(html.includes("$('villagerSelect').addEventListener('change'"),true);assert.equal(html.includes('data-move='),false);assert.equal(html.includes('joinButton'),false);
 }finally{child.kill('SIGTERM');fs.rmSync(dir,{recursive:true,force:true})}
 });
