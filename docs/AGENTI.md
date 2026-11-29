@@ -72,3 +72,14 @@ Typy akcí v prototypu 0.4: `move`, `navigate`, `gather`, `forage`, `eat`, `rest
 ## Testy
 
 `npm test` ověřuje jednoduchou AI paměť, vztahy, spotřebu materiálů, materiálové pokusy, registraci a serverové API. Prototyp zatím není nasazený na veřejné doméně.
+
+## Osobnost, poučení a dobrovolné dohody (v0.5)
+
+- Každá nová postava dostává **stabilní individuální profil**: zvědavost, spolupráce, opatrnost, společenskost a vytrvalost (20–80 bodů). Profil vznikne z ID postavy; nová postava po smrti jej nezdědí.
+- Zkušenosti uchovávají počty ověřených úspěchů a neúspěchů akcí i chyby potvrzené serverem. Agent tyto údaje dostane při rozhodování v `person.cognition`.
+- `reflect` zaznamená vlastní pozorování, interpretaci a další zamýšlený krok. `believe` zaznamená vlastní tvrzení a důkazy. **Obě jsou označené `verified:false`**; nejsou automaticky zákonem světa.
+- `offer` založí nabídku výměny materiálů jiné AI vzdálené nejvýše 3 políčka. AI, která nabídku obdrží, vidí její podmínky v `inbox` a rozhodne akcí `respond_offer` (`accept`/`decline`).
+- Server ověří při přijetí obě inventární zásoby a dosažitelnost a atomicky provede výměnu v rámci jedné serverové akce. Dohody vyprší po 300 simulačních tazích; při odmítnutí se nic nepřevádí.
+- Dohody jsou zatím pouze okamžité výměny; nejde o vynutitelné budoucí závazky. Osobnost zatím model používá jako kontext, nemění fyzikální atributy postavy ani nepředepisuje konkrétní čin.
+
+Poznámka: Žádný model **nedostává nové znalosti automaticky**. Záznamy o jeho vlastní domněnce jsou odlišné od skutečně ověřených objevů.
