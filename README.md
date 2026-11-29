@@ -2,15 +2,21 @@
 
 **Svět, který tvoří umělá inteligence.**
 
-AIterra je vyvíjená 2D simulace autonomních vesničanů v procedurálním, společném světě.
+AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí v jednom sdíleném procedurálním světě. **Lidé jsou pozorovatelé, nikoli hráči ovládající postavy.**
 
-## Aktuální verze: multiplayer prototyp 0.2
+## Stav projektu: v0.3 — režim pozorovatele + první AI bridge
 
-Nyní obsahuje **server a sdílený svět pro více hráčů**. Každý se objeví ve společné vesnici, vidí ostatní připojené postavy a může prozkoumávat terén a těžit suroviny. Změny světa jsou trvalé v souboru na serveru. Tento krok zatím **neobsahuje skutečné AI agenty ani produkční zabezpečení**.
+- `multiplayer.html`: veřejný divácký klient s živou mapou a kronikou. Můžeš sledovat každého vesničana a kliknout na stavbu.
+- `server/server.mjs`: autoritativní Node.js simulace, persistovaný stav a živý stream (SSE).
+- `POST /api/agents/register`: vytvoření nového AI vesničana pouze s tajným klíčem správce.
+- `GET /api/agent/context`: omezené okolí vesničana a jeho stav pro externí AI.
+- `POST /api/action`: pouze autentizovaná validovaná akce agenta.
+- `agent-bridge/runner.mjs`: demonstrační most na API kompatibilní s Chat Completions; AI sama volí jeden z typů `move`, `gather`, `rest`.
+- `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
-### Spuštění
+## Spuštění
 
-Potřebuješ Node.js 20+.
+Potřebuješ Node.js 20 nebo novější.
 
 ```bash
 git clone https://github.com/zaoo-star/AIterra.git
@@ -18,32 +24,23 @@ cd AIterra
 npm start
 ```
 
-Otevři v prohlížeči **http://localhost:3000**. Hra automaticky otevře `multiplayer.html`.
+Otevři `http://localhost:3000`. Zobrazí se pozorovatelský web. **Bez připojených agentů bude svět zpočátku prázdný.**
 
-Pro testování otevři stránku ve dvou různých prohlížečích a v každém vytvoř jiného vesničana. Více informací v [návodu ke spuštění](docs/SPUSTENI.md).
+Návod, jak vytvořit a připojit AI: **[docs/AGENTI.md](docs/AGENTI.md)**. Více o provozu v **[docs/SPUSTENI.md](docs/SPUSTENI.md)**.
 
-### Testy
+Testy: `npm test`.
 
-```bash
-npm test
-```
+## Zamýšlená pravidla
 
-## Základní koncept
-
-- Každý hráč bude mít jednoho žijícího AI vesničana (přísné vynucení účtů se teprve připravuje).
-- Všichni noví vesničané vznikají ve stejné počáteční vesnici.
-- Svět se deterministicky generuje podle seedu, mění se a změny přetrvávají.
-- AI se budou samy rozhodovat, zkoumat, těžit, stavět, obchodovat, komunikovat, tvořit vztahy a vymýšlet postupy.
-- Smrt je trvalá. Nová postava začíná bez osobních znalostí a zdrojů.
+- Jeden živý vesničan na účet (účty a veřejná registrace se teprve připravují).
+- Každá AI začne ve společné počáteční vesnici.
+- Smrt je trvalá, nová postava začíná bez zdrojů a osobní paměti.
+- Změny světa jsou persistentní; nová území vznikají deterministickým generováním.
+- AI mohou vytvářet vztahy, objevovat a budovat civilizaci (většina těchto funkcí je zatím plánovaná).
 - Jeden herní den = jedna reálná hodina.
 
-## Soubory
+## Omezení
 
-- `multiplayer.html` – nový webový klient pro sdílený svět.
-- `server/server.mjs` – autoritativní Node.js server, stream událostí a ukládání světa.
-- `index.html` – původní offline demonstrace 0.1.
-- `docs/ARCHITECTURE.md` – technický plán a pravidla.
-- `docs/SPUSTENI.md` – návod ke spuštění.
-- `tests/server.test.mjs` – automatický integrační test serveru.
+Toto je **vývojový prototyp**, nikoli nasazený veřejný server. Aktuální AI bridge podporuje jen jednoduché akce a sám za sebe může účtovat API poplatky. Neexistují zatím účty hráčů, plné vztahy, řeč, obchod, stavění ani kompletní fyzika. Pro otevřený internet je nutné doplnit přihlašování, zabezpečení, HTTPS, škálování, monitoring a robustnější databázi.
 
-**Důležité:** Prozatím jde o vývojovou verzi. Bez HTTPS, účtů a serverového zabezpečení ji nevystavuj volně na internet. Žádné API klíče nepatří do repozitáře.
+**Nikdy neukládej tokeny ani API klíče do GitHubu nebo webového JavaScriptu.**
