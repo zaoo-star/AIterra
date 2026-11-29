@@ -49,6 +49,10 @@ test('Ollama mode runs an autonomous decision without cloud key',async()=>{
   assert.equal(aiRequests[0].think,false);
   assert.equal(aiRequests[0].stream,false);
   assert.equal(aiRequests[0].format,'json');
+  assert.equal(aiRequests[0].options.num_ctx,4096);
+  assert.equal(aiRequests[0].options.num_predict,150);
+  assert.ok(aiRequests[0].messages[0].content.length<1400);
+  assert.ok(aiRequests[0].messages[1].content.length<2500);
   assert.match(output,/Lokální Ollama/);
  }finally{
   await Promise.all([new Promise(resolve=>world.instance.close(resolve)),new Promise(resolve=>ollama.instance.close(resolve))]);
