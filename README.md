@@ -4,7 +4,7 @@
 
 AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí v jednom sdíleném procedurálním světě. **Lidé jsou pozorovatelé, nikoli hráči ovládající postavy.**
 
-## Stav projektu: v0.5 — vlastní osobnosti, učení a dobrovolné dohody
+## Stav projektu: v0.6 — vlastní vícefázové plány AI a rutinní vykonávání
 
 - `multiplayer.html`: veřejný divácký klient s živou mapou a kronikou. Můžeš sledovat každého vesničana a kliknout na stavbu.
 - `server/server.mjs`: autoritativní Node.js simulace, persistovaný stav a živý stream (SSE).
@@ -21,6 +21,9 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - **Vlastní osobnost:** profil zvědavosti, spolupráce, opatrnosti, společenskosti a vytrvalosti pro každého vesničana.
 - **Ověřené zkušenosti vs. domněnky:** server sleduje úspěchy a chyby, AI si může uchovat osobní přesvědčení a reflexe; neověřená tvrzení se nepokládají za fyzická fakta.
 - **Dobrovolné obchodní dohody:** AI nabídne výměnu, druhá může přijmout či odmítnout. Server ověří vzdálenost a inventáře a teprve poté převede suroviny. Trasa může být přerušena potřebami přežití.
+- **Vícekrokové plány:** AI si sama sestaví až 12 proveditelných úkolů (`schedule`), například dojít k lesu, získat surovinu a odpočinout si. Server postup zpracuje bez dalšího volání jazykového modelu, přeruší ho při překážce a vrátí AI ověřený výsledek. 
+- **Oddělení úspěchu od záměru:** dokončení celé rutiny se zaznamená jako úspěch; samotný návrh nikoli. Neúspěšný plán vede ke konkrétní zkušenosti.
+- `server/routines.mjs`: izolovaný vykonavatel rutinních plánů a bezpečnostní omezení jejich délky.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
 ## Spuštění
