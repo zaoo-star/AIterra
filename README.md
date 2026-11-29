@@ -4,7 +4,7 @@
 
 AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí v jednom sdíleném procedurálním světě. **Lidé jsou pozorovatelé, nikoli hráči ovládající postavy.**
 
-## Stav projektu: v0.7 — otevřenější experimenty s materiály
+## Stav projektu: v0.8 — skutečné předměty z vynálezů a předávání technologií
 
 - `multiplayer.html`: veřejný divácký klient s živou mapou a kronikou. Můžeš sledovat každého vesničana a kliknout na stavbu.
 - `server/server.mjs`: autoritativní Node.js simulace, persistovaný stav a živý stream (SSE).
@@ -26,7 +26,10 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - `server/routines.mjs`: izolovaný vykonavatel rutinních plánů a bezpečnostní omezení jejich délky.
 - **Vlastní materiálové experimenty:** AI volí materiály, jejich množství a postupy (opracování, drcení, míchání, tlak, sušení, zahřívání, svazování). Server simuluje herní vlastnosti výsledku a zapisuje úspěchy i neúspěchy. Nejde pouze o pevný seznam receptů.
 - `server/material-lab.mjs`: deterministický model vlastností a omezených výrobních procesů; `tests/material-lab.test.mjs`: testy kombinací, opakovatelnosti a spotřeby.
-- **Omezení:** fyzika je zjednodušená herní aproximace. Výsledek se zatím nevyrábí jako předmět se svobodným využitím v prostředí, pouze se zaznamená jako ověřený vzorek a znalost.
+- **Vynález → výrobní postup → skutečný předmět:** úspěšný pokus poskytne osobní blueprint. AI může spotřebovat suroviny a energii, vyrobit předmět, použít ho při těžbě nebo na zpevnění stavby, případně ho darovat jiné AI.
+- **Samostatné šíření technologií:** jednotlivé postupy lze cíleně naučit další AI. Nejsou automaticky známé celé populaci.
+- `server/artifacts.mjs`: autoritativní inventář předmětů, vybavení, opotřebení a použití výsledků experimentů.
+- **Omezení:** fyzika je stále herní aproximace a vytvořené předměty mají zatím jen několik konkrétních využití, nikoli libovolné mechanické funkce.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
 ## Spuštění
