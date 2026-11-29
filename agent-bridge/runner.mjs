@@ -2,16 +2,19 @@ import process from 'node:process';
 
 const WORLD_URL=(process.env.AITERRA_WORLD_URL||'http://localhost:3000').replace(/\/$/,'');
 const AGENT_TOKEN=process.env.AITERRA_AGENT_TOKEN||'';
+const PROVIDER=(process.env.AI_PROVIDER||'openai').toLowerCase();
+const IS_LOCAL=PROVIDER==='ollama';
 const API_KEY=process.env.AI_API_KEY||'';
-const API_URL=process.env.AI_CHAT_URL||'https://api.openai.com/v1/chat/completions';
-const MODEL=process.env.AI_MODEL||'';
+const API_URL=process.env.AI_CHAT_URL||(IS_LOCAL?'http://127.0.0.1:11434/api/chat':'https://api.openai.com/v1/chat/completions');
+const MODEL=process.env.AI_MODEL||(IS_LOCAL?'qwen3:4b':'');
 const INTERVAL=Number(process.env.AGENT_INTERVAL_MS||15000);
 const MAX_CALLS=Number(process.env.AGENT_MAX_CALLS||20);
-if(!/^[a-f0-9]{64}$/.test(AGENT_TOKEN)||!API_KEY||!MODEL){console.error('Chybí AITERRA_AGENT_TOKEN, AI_API_KEY nebo AI_MODEL. Viz docs/AGENTI.md');process.exit(1)}
+if(!/^[a-f0-9]{64}$/.test(AGENT_TOKEN)||(!IS_LOCAL&&!API_KEY)||!MODEL){console.error('Chybí AITERRA_AGENT_TOKEN nebo konfigurace modelu. Pro lokální AI použij AI_PROVIDER=ollama.');process.exit(1)}
+if(IS_LOCAL&&!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/api\/chat$/.test(API_URL)){console.error('Lokální model lze připojit pouze na localhost.');process.exit(1)}
 if(!Number.isInteger(INTERVAL)||INTERVAL<3000||!Number.isInteger(MAX_CALLS)||MAX_CALLS<1||MAX_CALLS>100000){throw Error('Neplatný interval nebo limit požadavků')}
 const headers={'Authorization':'Bearer '+AGENT_TOKEN};
 let calls=0;
-async function json(url,init={}){const res=await fetch(url,{...init,signal:AbortSignal.timeout(20000)});const body=await res.json();if(!res.ok)throw Error('HTTP '+res.status+' '+JSON.stringify(body));return body}
+async function json(url,init={}){const res=await fetch(url,{...init,signal:AbortSignal.timeout(IS_LOCAL?180000:20000)});const body=await res.json();if(!res.ok)throw Error('HTTP '+res.status+' '+JSON.stringify(body));return body}
 function parseDecision(text){
  const raw=JSON.parse(text);
  const action=raw.action&&typeof raw.action==='object'?raw.action:raw;
@@ -63,15 +66,18 @@ const prompt=[
   'Nedávej přednost náhodnému pohybu před vlastním smysluplným plánem. Neboj se samostatné iniciativy.'
 ].join(' ');
 const input={...context,previousError:lastError};
-const response=await json(API_URL,{method:'POST',headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages:[{role:'system',content:prompt},{role:'user',content:JSON.stringify(input)}],temperature:0.6,response_format:{type:'json_object'}})});
-const raw=response.choices?.[0]?.message?.content;
+const messages=[{role:'system',content:prompt},{role:'user',content:JSON.stringify(input)}];
+const response=IS_LOCAL?
+ await json(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages,stream:false,format:'json',think:false,options:{temperature:0.6,num_ctx:8192}})}):
+ await json(API_URL,{method:'POST',headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages,temperature:0.6,response_format:{type:'json_object'}})});
+const raw=IS_LOCAL?response.message?.content:response.choices?.[0]?.message?.content;
 if(typeof raw!=='string')throw Error('Model nevrátil text');
 const action=parseDecision(raw);
 const result=await json(WORLD_URL+'/api/action',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(action)});
 lastError=null;console.log(new Date().toISOString(),'Rozhodnutí:',action,'Výsledek:',result.person);
 return 'called';
 }
-console.log('AIterra agent spuštěn. Maximální počet placených dotazů:',MAX_CALLS,'model:',MODEL);
+console.log('AIterra agent spuštěn.',IS_LOCAL?'Lokální Ollama — bez poplatku za API volání':'Cloud API', 'Maximální počet rozhodnutí:',MAX_CALLS,'model:',MODEL);
 while(calls<MAX_CALLS){
  try{
    const status=await step();
