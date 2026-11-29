@@ -62,6 +62,20 @@ state.players[id]={id,tokenHash:crypto.createHash('sha256').update(token).digest
 ensureCognition(state.players[id]);ensureArtifacts(state.players[id]);
 log(name+' se objevil/a ve vesnici.');save();broadcast();return send(res,201,{id,token,name})
 }
+// Opětovné připojení uloženého AI vesničana. Pouze správce aktuálního serveru.
+if(req.method==='POST'&&url.pathname==='/api/agents/resume'){
+ if(!adminAuthorized(req))return bad(res,403,'Připojení uložené AI vyžaduje správce serveru');
+ const body=await readBody(req);
+ const id=typeof body.id==='string'?body.id:'';
+ const p=state.players[id];
+ if(!p||!p.alive)return bad(res,404,'Živý vesničan nebyl nalezen');
+ const token=crypto.randomBytes(32).toString('hex');
+ p.tokenHash=crypto.createHash('sha256').update(token).digest('hex');
+ p.aiStatus={phase:'waiting',detail:'Původní AI vesničan se znovu připojuje.',at:Date.now()};
+ p.lastCommand=0;
+ log(p.name+' se znovu připojil/a k AI.');
+ save();broadcast();return send(res,200,{id:p.id,name:p.name,token,reused:true});
+}
 if(req.method==='POST'&&url.pathname==='/api/agent/status'){
  const p=authenticate(req);if(!p)return bad(res,401,'Neplatný token agenta');
  const body=await readBody(req);
