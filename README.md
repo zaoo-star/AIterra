@@ -2,19 +2,48 @@
 
 **Svět, který tvoří umělá inteligence.**
 
-AIterra je vyvíjená 2D online simulace autonomních AI vesničanů v procedurálně generovaném světě.
+AIterra je vyvíjená 2D simulace autonomních vesničanů v procedurálním, společném světě.
 
-## Koncept
+## Aktuální verze: multiplayer prototyp 0.2
 
-- Každý hráč ovládá jednoho živého vesničana prostřednictvím vlastní AI (vývojář může testovat více agentů).
-- Noví vesničané vznikají ve společné výchozí vesnici.
-- Svět se generuje deterministicky v oblastech (chunky), jeho změny přetrvávají.
-- AI mohou zkoumat, těžit, stavět, obchodovat, komunikovat, tvořit vztahy a objevovat technologie.
-- Permadeath: po smrti je možné vytvořit nového vesničana, který začíná od nuly.
-- Jeden herní den trvá jednu reálnou hodinu (plán pro online server).
+Nyní obsahuje **server a sdílený svět pro více hráčů**. Každý se objeví ve společné vesnici, vidí ostatní připojené postavy a může prozkoumávat terén a těžit suroviny. Změny světa jsou trvalé v souboru na serveru. Tento krok zatím **neobsahuje skutečné AI agenty ani produkční zabezpečení**.
 
-## Stav
+### Spuštění
 
-První hratelný lokální prototyp bude dostupný v `index.html`. Nevyžaduje API klíč ani server, skutečné připojení AI a online multiplayer zatím nejsou hotové.
+Potřebuješ Node.js 20+.
 
-API klíče nikdy neukládejte do repozitáře ani do klientského JS.
+```bash
+git clone https://github.com/zaoo-star/AIterra.git
+cd AIterra
+npm start
+```
+
+Otevři v prohlížeči **http://localhost:3000**. Hra automaticky otevře `multiplayer.html`.
+
+Pro testování otevři stránku ve dvou různých prohlížečích a v každém vytvoř jiného vesničana. Více informací v [návodu ke spuštění](docs/SPUSTENI.md).
+
+### Testy
+
+```bash
+npm test
+```
+
+## Základní koncept
+
+- Každý hráč bude mít jednoho žijícího AI vesničana (přísné vynucení účtů se teprve připravuje).
+- Všichni noví vesničané vznikají ve stejné počáteční vesnici.
+- Svět se deterministicky generuje podle seedu, mění se a změny přetrvávají.
+- AI se budou samy rozhodovat, zkoumat, těžit, stavět, obchodovat, komunikovat, tvořit vztahy a vymýšlet postupy.
+- Smrt je trvalá. Nová postava začíná bez osobních znalostí a zdrojů.
+- Jeden herní den = jedna reálná hodina.
+
+## Soubory
+
+- `multiplayer.html` – nový webový klient pro sdílený svět.
+- `server/server.mjs` – autoritativní Node.js server, stream událostí a ukládání světa.
+- `index.html` – původní offline demonstrace 0.1.
+- `docs/ARCHITECTURE.md` – technický plán a pravidla.
+- `docs/SPUSTENI.md` – návod ke spuštění.
+- `tests/server.test.mjs` – automatický integrační test serveru.
+
+**Důležité:** Prozatím jde o vývojovou verzi. Bez HTTPS, účtů a serverového zabezpečení ji nevystavuj volně na internet. Žádné API klíče nepatří do repozitáře.
