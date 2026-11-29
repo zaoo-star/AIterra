@@ -148,24 +148,51 @@ function parseModelDecision(raw){
   throw error;
  }
 }
-let response=await askModel(messages,384);
-let raw=modelText(response);
-if(typeof raw!=='string')throw Error('Model nevrátil text');
-let action;
-try{action=parseModelDecision(raw)}
-catch(error){
- if(!IS_LOCAL)throw error;
- console.warn('Ollama nevrátila úplný platný příkaz (důvod:',response.done_reason||'neznámý','). Zkouším krátkou opravu JSON.');
- await updateStatus('thinking','AI dokončuje opravu neúplného příkazu.');
- const retryMessages=[
-  {role:'system',content:'Jsi autonomní obyvatel AIterra. Odpověz jediným KRÁTKÝM platným JSON objektem bez dalších slov. Vyber sám jednu akci podle situace: {"type":"rest"}, {"type":"move","dx":1,"dy":0} nebo {"type":"plan","description":"Můj cíl","reason":"Proč"}. U pohybu platí |dx|+|dy|=1.'},
-  {role:'user',content:JSON.stringify({person:input.person,tiles:(input.tiles||[]).slice(0,8),previousError:String(error.message).slice(0,100)})}
- ];
- response=await askModel(retryMessages,384);
- raw=modelText(response);
- if(typeof raw!=='string')throw Error('Model nevrátil text ani na druhý pokus');
- try{action=parseModelDecision(raw)}catch{throw Error('Lokální model nevygeneroval platný celý JSON příkaz ani na druhý pokus. Zkus menší model nebo změnu nastavení.')}
+// Opravný dotaz má použitelné volby odpovídající aktuálnímu okolí, nikoliv pevně nabízený odpočinek.
+function retrySuggestions(){
+ const p=input.person||{},point=p.position||{};
+ const adjacent=(input.tiles||[]).filter(t=>Math.abs(t.x-point.x)+Math.abs(t.y-point.y)===1);
+ const choices=[];
+ const add=action=>{if(choices.length<8)choices.push(action)};
+ for(const tile of adjacent)if(['grass','tree'].includes(tile.terrain))add({type:'forage',x:tile.x,y:tile.y});
+ for(const tile of adjacent)if(['tree','stone','clay'].includes(tile.terrain))add({type:'gather',x:tile.x,y:tile.y});
+ for(const tile of adjacent)if(!tile.blocked)add({type:'move',dx:tile.x-point.x,dy:tile.y-point.y});
+ if(Number(p.energy)<80)add({type:'rest'});
+ if(!(p.goals||[]).length)add({type:'plan',description:'Zajistím jídlo',reason:'Chci přežít ve světě'});
+ return choices.slice(0,8);
 }
+let action=null;
+let retryReason='';
+for(let attempt=0;attempt<(IS_LOCAL?2:1);attempt++){
+ const chatMessages=attempt===0?messages:[
+  {role:'system',content:[
+   'Jsi autonomní obyvatel AIterra. Odpověz jediným KRÁTKÝM platným JSON příkazem bez dalšího textu.',
+   'Samostatně vyber užitečnou legální akci podle aktuálního okolí a potřeb.',
+   'Pokud máš energii 80 % nebo vyšší, nesmíš odpočívat (rest); hledej potravu, suroviny nebo se pohybuj.',
+   'Tyto příklady jsou možnosti, ne příkaz od člověka: '+JSON.stringify(retrySuggestions()),
+   'Opakování stejného neprospěšného příkazu nezlepší přežití.'
+  ].join(' ')},
+  {role:'user',content:JSON.stringify({person:input.person,survival:input.survival,previousError:retryReason,
+   nearbyTiles:(input.tiles||[]).filter(t=>Math.abs(t.x-input.person.position.x)+Math.abs(t.y-input.person.position.y)<=1),
+   recentCommands:input.person?.recentCommands||[]})}
+ ];
+ const response=await askModel(chatMessages,384);
+ const raw=modelText(response);
+ try{
+  if(typeof raw!=='string')throw Error('Model nevrátil text');
+  const candidate=parseModelDecision(raw);
+  if(IS_LOCAL&&candidate.type==='rest'&&Number(input.person.energy)>=80)
+   throw Error('Odpočinek nedává smysl při energii '+input.person.energy+' %');
+  action=candidate;
+  break;
+ }catch(error){
+  if(!IS_LOCAL||attempt===1)throw Error('AI nevygenerovala platný nebo užitečný příkaz: '+error.message);
+  retryReason=String(error.message).slice(0,160);
+  console.warn('Ollama nevrátila použitelný příkaz (důvod:',response.done_reason||retryReason,'). Zkouším krátkou opravu JSON a výběru akce.');
+  await updateStatus('thinking','AI dokončuje opravu příkazu podle aktuální situace.');
+ }
+}
+if(!action)throw Error('AI nevybrala akci');
 console.log('AI navrhla:',action);
 const result=await json(WORLD_URL+'/api/action',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(action)});
 lastError=null;console.log(new Date().toISOString(),'Rozhodnutí:',action,'Výsledek:',result.person);
