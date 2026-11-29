@@ -13,7 +13,7 @@ async function server(handler){const instance=http.createServer(handler);await n
 test('one shared world runs Ollama and Claude as independent paid/free agents',async()=>{
  const ollama=await server(async(req,res)=>{
   if(req.url==='/api/tags')return reply(res,{models:[{name:'qwen3:4b'}]});
-  if(req.url==='/api/chat')return reply(res,{message:{content:'{"type":"rest"}'},done:true});
+  if(req.url==='/api/chat')return reply(res,{message:{content:'{"type":"plan","description":"Najdu potravu","reason":"Chci přežít"}'},done:true});
   reply(res,{error:'unknown'},404);
  });
  const calls=[];
@@ -24,7 +24,7 @@ test('one shared world runs Ollama and Claude as independent paid/free agents',a
   let raw='';for await(const chunk of req)raw+=chunk;
   const body=JSON.parse(raw);calls.push(body);
   assert.equal(body.model,'claude-haiku-5-5');
-  return reply(res,{content:[{type:'text',text:'{"type":"rest"}'}],stop_reason:'end_turn'});
+  return reply(res,{content:[{type:'text',text:'{"type":"plan","description":"Najdu potravu","reason":"Chci přežít"}'}],stop_reason:'end_turn'});
  });
  const probe=await server((_,res)=>reply(res,{}));
  const port=probe.address().port;await new Promise(r=>probe.close(r));
@@ -51,8 +51,8 @@ test('one shared world runs Ollama and Claude as independent paid/free agents',a
   const state=JSON.parse(fs.readFileSync(path.join(dir,'world.json'),'utf8'));
   const players=Object.values(state.players);
   assert.equal(players.length,2);
-  assert.equal(players.find(p=>p.name==='TestQwen')?.lastDecision?.type,'rest');
-  assert.equal(players.find(p=>p.name==='TestClaude')?.lastDecision?.type,'rest');
+  assert.equal(players.find(p=>p.name==='TestQwen')?.lastDecision?.type,'plan');
+  assert.equal(players.find(p=>p.name==='TestClaude')?.lastDecision?.type,'plan');
   assert.equal(calls.length,1);
  }finally{
   if(child&&!child.killed)child.kill();
