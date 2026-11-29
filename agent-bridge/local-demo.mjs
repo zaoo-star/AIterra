@@ -51,7 +51,12 @@ async function main(){
   if(i===59)throw Error('AIterra server se nespustil během kontrolního intervalu.');
   await pause(150);
  }
- const joined=await getJson(WORLD_URL+'/api/agents/register',{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':ADMIN_KEY},body:JSON.stringify({name:CHARACTER})});
+ const current=await getJson(WORLD_URL+'/api/world');
+ const taken=new Set(current.people.map(p=>p.name.toLowerCase()));
+ let name=CHARACTER;
+ for(let i=2;taken.has(name.toLowerCase())&&i<200;i++)name=CHARACTER.slice(0,20)+' '+i;
+ if(taken.has(name.toLowerCase()))throw Error('Nedokážu najít volné jméno pro nového agenta.');
+ const joined=await getJson(WORLD_URL+'/api/agents/register',{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':ADMIN_KEY},body:JSON.stringify({name})});
  console.log('Vesničan:',joined.name,'| Sleduj ho na http://localhost:'+PORT);
  console.log('Model:',MODEL,'| Rozhodnutí maximálně:',MAX_CALLS);
  console.log('Po ukončení běhu AI server vypnu. Uložený svět v data/world.json zůstane zachovaný.');
