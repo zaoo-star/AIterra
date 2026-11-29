@@ -4,9 +4,10 @@ const WORLD_URL=(process.env.AITERRA_WORLD_URL||'http://localhost:3000').replace
 const AGENT_TOKEN=process.env.AITERRA_AGENT_TOKEN||'';
 const PROVIDER=(process.env.AI_PROVIDER||'openai').toLowerCase();
 const IS_LOCAL=PROVIDER==='ollama';
-const API_KEY=process.env.AI_API_KEY||'';
-const API_URL=process.env.AI_CHAT_URL||(IS_LOCAL?'http://127.0.0.1:11434/api/chat':'https://api.openai.com/v1/chat/completions');
-const MODEL=process.env.AI_MODEL||(IS_LOCAL?'qwen3:4b':'');
+const IS_CLAUDE=PROVIDER==='anthropic'||PROVIDER==='claude';
+const API_KEY=IS_CLAUDE?(process.env.ANTHROPIC_API_KEY||process.env.AI_API_KEY||''):(process.env.AI_API_KEY||'');
+const API_URL=IS_CLAUDE?'https://api.anthropic.com/v1/messages':process.env.AI_CHAT_URL||(IS_LOCAL?'http://127.0.0.1:11434/api/chat':'https://api.openai.com/v1/chat/completions');
+const MODEL=process.env.AI_MODEL||(IS_LOCAL?'qwen3:4b':IS_CLAUDE?'claude-haiku-4-5':'');
 const INTERVAL=Number(process.env.AGENT_INTERVAL_MS||15000);
 const MAX_CALLS=Number(process.env.AGENT_MAX_CALLS||20);
 const LOCAL_TIMEOUT=Number(process.env.AITERRA_AI_TIMEOUT_MS||300000);
@@ -101,8 +102,8 @@ const prompt=[
   'Dáváš-li přednost cestě za konkrétním cílem, použij navigate a server vykoná kroky bez dalších volání modelu. Po dosažení cíle rozhodneš znovu.',
   'Nedávej přednost náhodnému pohybu před vlastním smysluplným plánem. Neboj se samostatné iniciativy.'
 ].join(' ');
-const input=IS_LOCAL?compactLocalContext(context):{...context,previousError:lastError};
-const systemPrompt=IS_LOCAL?[
+const input=(IS_LOCAL||IS_CLAUDE)?compactLocalContext(context):{...context,previousError:lastError};
+const systemPrompt=(IS_LOCAL||IS_CLAUDE)?[
  'Jsi autonomní obyvatel AIterra, s vlastní osobností a cíli. Nikdo tě neovládá.',
  'Zvol právě jednu skutečnou herní akci z nabídky actions a vrať POUZE platný JSON objekt.',
  'Při prvním příchodu jednej hned. Můžeš plánovat, těžit, zkoumat, stavět, mluvit, odpočívat.',
@@ -113,19 +114,39 @@ const systemPrompt=IS_LOCAL?[
 ].join(' '):prompt;
 const messages=[{role:'system',content:systemPrompt},{role:'user',content:JSON.stringify(input)}];
 async function askModel(chatMessages,maxTokens){
- return IS_LOCAL?
-  json(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-   model:MODEL,messages:chatMessages,stream:false,format:'json',think:false,
-   options:{temperature:0.35,num_ctx:4096,num_predict:maxTokens}
-  })}):
-  json(API_URL,{method:'POST',headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},
-   body:JSON.stringify({model:MODEL,messages:chatMessages,temperature:0.6,response_format:{type:'json_object'}})});
+ if(IS_LOCAL)return json(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  model:MODEL,messages:chatMessages,stream:false,format:'json',think:false,
+  options:{temperature:0.35,num_ctx:4096,num_predict:maxTokens}
+ })});
+ if(IS_CLAUDE)return json(API_URL,{method:'POST',headers:{
+  'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01'
+ },body:JSON.stringify({
+  model:MODEL,max_tokens:Math.max(384,maxTokens),
+  system:chatMessages.find(m=>m.role==='system')?.content||'',
+  messages:chatMessages.filter(m=>m.role!=='system')
+ })});
+ return json(API_URL,{method:'POST',headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},
+  body:JSON.stringify({model:MODEL,messages:chatMessages,temperature:0.6,response_format:{type:'json_object'}})});
+}
+function modelText(response){
+ if(IS_LOCAL)return response.message?.content;
+ if(IS_CLAUDE)return response.content?.filter(c=>c.type==='text').map(c=>c.text).join('')||null;
+ return response.choices?.[0]?.message?.content;
+}
+function parseModelDecision(raw){
+ try{return parseDecision(raw)}catch(error){
+  if(IS_CLAUDE){
+   const unwrapped=raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'');
+   if(unwrapped!==raw.trim())return parseDecision(unwrapped);
+  }
+  throw error;
+ }
 }
 let response=await askModel(messages,384);
-let raw=IS_LOCAL?response.message?.content:response.choices?.[0]?.message?.content;
+let raw=modelText(response);
 if(typeof raw!=='string')throw Error('Model nevrátil text');
 let action;
-try{action=parseDecision(raw)}
+try{action=parseModelDecision(raw)}
 catch(error){
  if(!IS_LOCAL)throw error;
  console.warn('Ollama nevrátila úplný platný příkaz (důvod:',response.done_reason||'neznámý','). Zkouším krátkou opravu JSON.');
@@ -135,16 +156,16 @@ catch(error){
   {role:'user',content:JSON.stringify({person:input.person,tiles:(input.tiles||[]).slice(0,8),previousError:String(error.message).slice(0,100)})}
  ];
  response=await askModel(retryMessages,384);
- raw=IS_LOCAL?response.message?.content:response.choices?.[0]?.message?.content;
+ raw=modelText(response);
  if(typeof raw!=='string')throw Error('Model nevrátil text ani na druhý pokus');
- try{action=parseDecision(raw)}catch{throw Error('Lokální model nevygeneroval platný celý JSON příkaz ani na druhý pokus. Zkus menší model nebo změnu nastavení.')}
+ try{action=parseModelDecision(raw)}catch{throw Error('Lokální model nevygeneroval platný celý JSON příkaz ani na druhý pokus. Zkus menší model nebo změnu nastavení.')}
 }
 console.log('AI navrhla:',action);
 const result=await json(WORLD_URL+'/api/action',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(action)});
 lastError=null;console.log(new Date().toISOString(),'Rozhodnutí:',action,'Výsledek:',result.person);
 return 'called';
 }
-console.log('AIterra agent spuštěn.',IS_LOCAL?'Lokální Ollama — bez poplatku za API volání':'Cloud API', 'Maximální počet rozhodnutí:',MAX_CALLS,'model:',MODEL);
+console.log('AIterra agent spuštěn.',IS_LOCAL?'Lokální Ollama — bez poplatku za API volání':IS_CLAUDE?'Claude Anthropic API — placené volání':'Cloud API', 'Maximální počet rozhodnutí:',MAX_CALLS,'model:',MODEL);
 while(calls<MAX_CALLS){
  try{
    const status=await step();
