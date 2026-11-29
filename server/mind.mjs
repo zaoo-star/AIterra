@@ -35,10 +35,12 @@ export function describeActions(){
   {type:'eat',format:{type:'eat'},rule:'Spotřebuje 1 jídlo, doplní sytost'},
   {type:'rest',format:{type:'rest'},rule:'Odpočinek obnoví energii'},
   {type:'build',format:{type:'build',kind:'chata',x:0,y:0,reason:'Chci bezpečné útočiště'},rule:'Postaví chatu/sklad/dílnu na sousedním místě za materiál'},
+  {type:'build_custom',format:{type:'build_custom',name:'Přístřešek',purpose:'Místo pro setkávání',x:0,y:0,w:2,h:3,reason:'Chci vytvořit místo pro ostatní'},rule:'Vlastní budova 2–5 polí na každé ose, suroviny a prostor musí být dostupné'},
   {type:'speak',format:{type:'speak',targetId:'UUID',message:'Ahoj!'},rule:'Rozhovor s AI na vzdálenost nejvýše 3 polí'},
   {type:'gift',format:{type:'gift',targetId:'UUID',resource:'wood',amount:1},rule:'Předání 1–5 kusů suroviny AI vedle sebe'},
   {type:'teach',format:{type:'teach',targetId:'UUID',knowledge:'Kamenný nástroj'},rule:'Předá vlastní znalost AI vedle sebe'},
   {type:'experiment',format:{type:'experiment',ingredients:['wood','stone'],hypothesis:'Spojím kámen se dřevem'},rule:'Pokus vyžaduje suroviny; pouze fyzicky povolené recepty dávají objev'},
+  {type:'propose',format:{type:'propose',idea:'Zkusím zavést pravidelné zásobování vesnice',method:'Ověřím, zda zásoby zkracují hlad'},rule:'Libovolný návrh zaznamenaný jako hypotéza; sám o sobě nic nevynalezne'},
   {type:'plan',format:{type:'plan',description:'Chci postavit dílnu',reason:'Potřebujeme vyrábět'},rule:'Stanoví osobní cíl, neprovede fyzickou práci'}
  ];
 }
