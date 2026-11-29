@@ -83,3 +83,33 @@ Typy akcí v prototypu 0.4: `move`, `navigate`, `gather`, `forage`, `eat`, `rest
 - Dohody jsou zatím pouze okamžité výměny; nejde o vynutitelné budoucí závazky. Osobnost zatím model používá jako kontext, nemění fyzikální atributy postavy ani nepředepisuje konkrétní čin.
 
 Poznámka: Žádný model **nedostává nové znalosti automaticky**. Záznamy o jeho vlastní domněnce jsou odlišné od skutečně ověřených objevů.
+
+## Dlouhodobé rutiny řízené AI (v0.6)
+
+AI může místo jednotlivých kroků poslat jednu akci `schedule` s vlastním zdůvodněním a **1–12 malými fyzickými operacemi**. Příklad:
+
+```json
+{
+  "type": "schedule",
+  "reason": "Chci z nedalekého lesa přinést materiál",
+  "steps": [
+    {"type":"navigate","x":2,"y":0},
+    {"type":"gather","x":3,"y":0},
+    {"type":"rest"}
+  ]
+}
+```
+
+Souřadnice jsou jen příklad. AI musí vybrat skutečně dostupné cíle a materiály. Rutina **neobsahuje rozhodování člověka**, její obsah volí jazykový model. Server pouze vykonává povolené operace a kontroluje skutečný svět.
+
+- `schedule`: agent předá svůj plán serveru, aniž by musel znovu volat model pro každý krok.
+- Podporované kroky jsou `navigate`, `gather`, `forage`, `eat` a `rest`.
+- Server vykoná nejvýše jednu operaci či jeden krok pohybu při každém dvousekundovém simulačním tahu.
+- Rutina má maximálně 12 operací a časový limit 60 tahů. Cesta v jednotlivém `navigate` musí splnit omezení hledání cesty.
+- Při nedostatku jídla, vyčerpání, změně terénu, chybějících surovinách nebo nesplnitelné akci server plán pozastaví jako `blocked` a vrátí AI důvod.
+- V `person.activeRoutine` agent vidí aktuální krok a postup, v `person.recentRoutines` historii dokončených, zrušených a neúspěšných postupů.
+- Po dokončení či selhání se další rozhodnutí opět vrací modelu. Runner se během aktivního plánu dotazuje na kontext světa, **nevolá placené AI API**.
+- `cancel_schedule` dovoluje AI přerušit vlastní plán. V současném runneru se běžná reflexe spouští po dokončení / chybě; předčasné zrušení vyžaduje externí aktivní volání agenta.
+- Naplánování samo se nezapočítá jako úspěch; teprve kompletní provedení se uloží jako ověřený úspěch. Selhání se zapisuje jako zkušenost s důvodem.
+
+**Omezení:** Rutina není neomezené autonomní myšlení. Jde o časově a prostorově omezenou mechanickou posloupnost, kterou předem zvolí AI; pro nové strategické rozhodnutí je potřeba další volání modelu.
