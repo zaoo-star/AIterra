@@ -15,6 +15,7 @@ const PORT=Number(process.env.PORT||3000);
 const MAX_CALLS=process.env.AGENT_MAX_CALLS||(IS_CLAUDE?'3':'12');
 const INTERVAL=process.env.AGENT_INTERVAL_MS||'15000';
 const CHARACTER=process.env.AITERRA_NAME||'Ada';
+const FORCE_NEW=process.env.AITERRA_NEW_AGENTS==='1';
 const SECOND_PROVIDER=(process.env.AITERRA_SECOND_AI||'').toLowerCase();
 const ADD_CLAUDE=SECOND_PROVIDER==='claude'||SECOND_PROVIDER==='anthropic';
 if(SECOND_PROVIDER&&!ADD_CLAUDE)throw Error('AITERRA_SECOND_AI podporuje zatím jen claude');
@@ -70,6 +71,30 @@ async function main(){
  }
  const current=await getJson(WORLD_URL+'/api/world');
  const taken=new Set(current.people.map(p=>p.name.toLowerCase()));
+ const reserved=new Set();
+ async function attachAgent(preferred){
+  if(!FORCE_NEW){
+   const match=[...current.people].reverse().find(p=>
+    !reserved.has(p.id)&&(
+      p.name.toLowerCase()===preferred.toLowerCase()||
+      (p.name.toLowerCase().startsWith(preferred.toLowerCase()+' ')&&
+       /^[2-9][0-9]*$/.test(p.name.slice(preferred.length+1)))
+    ));
+   if(match){
+    const reused=await getJson(WORLD_URL+'/api/agents/resume',{method:'POST',
+     headers:{'Content-Type':'application/json','x-admin-key':ADMIN_KEY},
+     body:JSON.stringify({id:match.id})});
+    reserved.add(match.id);
+    console.log('Navazuji na původního vesničana:',reused.name,'(paměť a svět zachovány)');
+    return reused;
+   }
+  }
+  const created=await createAgent(preferred);
+  reserved.add(created.id);
+  console.log('Vytvořen nový vesničan:',created.name);
+  return created;
+ }
+
  async function createAgent(preferred){
   let name=preferred;
   for(let i=2;taken.has(name.toLowerCase())&&i<200;i++)name=preferred.slice(0,20)+' '+i;
@@ -90,12 +115,12 @@ async function main(){
   runners.add(runner);
   return new Promise(resolve=>runner.once('exit',code=>{runners.delete(runner);resolve({name:joined.name,code})}));
  }
- const first=await createAgent(CHARACTER);
+ const first=await attachAgent(CHARACTER);
  const launched=[launchAgent(first,IS_CLAUDE?'anthropic':'ollama',MODEL,MAX_CALLS)];
  if(ADD_CLAUDE){
-  const second=await createAgent(SECOND_NAME);
+  const second=await attachAgent(SECOND_NAME);
   launched.push(launchAgent(second,'anthropic',SECOND_MODEL,SECOND_MAX_CALLS));
-  console.log('Ve stejném světě nyní žijí dvě nezávislé AI: '+first.name+' a '+second.name+'.');
+  console.log('Ve stejném světě běží dvě nezávislé AI: '+first.name+' a '+second.name+'.');
  }
  console.log('Sleduj společný svět na http://localhost:'+PORT);
  console.log('Po dokončení běhů AI server vypnu. Uložený svět v data/world.json zůstane zachovaný.');
