@@ -1,9 +1,9 @@
 // Server-side mechanics for autonomous villagers. No model calls, no fake AI decisions.
 export const MATERIALS=Object.freeze({wood:'Dřevo',stone:'Kámen',clay:'Jíl'});
 export const EXPERIMENTS=Object.freeze({
-  'wood+stone':{name:'Kamenný nástroj',cost:{wood:2,stone:2},description:'Hrubý nástroj z opracovaného kamene a dřevěné rukojeti.'},
+  'stone+wood':{name:'Kamenný nástroj',cost:{wood:2,stone:2},description:'Hrubý nástroj z opracovaného kamene a dřevěné rukojeti.'},
   'clay+wood':{name:'Hliněná nádoba',cost:{clay:3,wood:1},description:'Tvarovaná nádoba ze sušené hlíny.'},
-  'stone+clay':{name:'Kamenné ohniště',cost:{stone:3,clay:2},description:'Jednoduché ohniště obložené kamenem a hlínou.'}
+  'clay+stone':{name:'Kamenné ohniště',cost:{stone:3,clay:2},description:'Jednoduché ohniště obložené kamenem a hlínou.'}
 });
 export function ensureMind(p){
   p.memories??=[];p.knowledge??=[];p.relationships??={};p.goals??=[];p.ideas??=[];
