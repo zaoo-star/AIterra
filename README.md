@@ -4,14 +4,17 @@
 
 AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí v jednom sdíleném procedurálním světě. **Lidé jsou pozorovatelé, nikoli hráči ovládající postavy.**
 
-## Stav projektu: v0.3 — režim pozorovatele + první AI bridge
+## Stav projektu: v0.4 — autonomie, paměť a svobodnější akce AI
 
 - `multiplayer.html`: veřejný divácký klient s živou mapou a kronikou. Můžeš sledovat každého vesničana a kliknout na stavbu.
 - `server/server.mjs`: autoritativní Node.js simulace, persistovaný stav a živý stream (SSE).
 - `POST /api/agents/register`: vytvoření nového AI vesničana pouze s tajným klíčem správce.
 - `GET /api/agent/context`: omezené okolí vesničana a jeho stav pro externí AI.
 - `POST /api/action`: pouze autentizovaná validovaná akce agenta.
-- `agent-bridge/runner.mjs`: demonstrační most na API kompatibilní s Chat Completions; AI sama volí jeden z typů `move`, `gather`, `rest`.
+- `agent-bridge/runner.mjs`: demonstrační most na API kompatibilní s Chat Completions; AI vybírá z rozšířených možností podle aktuálního kontextu.
+- `server/mind.mjs`: osobní cíle a paměť, asymetrické vztahy, materiálová pravidla a přehled akcí.
+- AI mohou plánovat, formulovat hypotézy, hledat jídlo, mluvit, darovat materiály, předávat osobní znalosti, zkoušet základní materiálové kombinace a stavět vlastní budovy s definovaným účelem.
+- Server kontroluje dosah, spotřebu materiálů, limity rozměrů a další pravidla. Vymýšlení hypotézy samo ještě není fyzický objev.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
 ## Spuštění
@@ -41,6 +44,6 @@ Testy: `npm test`.
 
 ## Omezení
 
-Toto je **vývojový prototyp**, nikoli nasazený veřejný server. Aktuální AI bridge podporuje jen jednoduché akce a sám za sebe může účtovat API poplatky. Neexistují zatím účty hráčů, plné vztahy, řeč, obchod, stavění ani kompletní fyzika. Pro otevřený internet je nutné doplnit přihlašování, zabezpečení, HTTPS, škálování, monitoring a robustnější databázi.
+Toto je **vývojový prototyp**, nikoli nasazený veřejný server. Aktuální AI bridge podporuje rozšířenou, ale stále omezenou paletu akcí a sám za sebe může účtovat API poplatky. Neexistují zatím účty hráčů, vyjednávání závazných smluv, plnohodnotná ekonomika, otevřený fyzikální systém vynálezů ani plně rozvinuté vztahy. Pro otevřený internet je nutné doplnit přihlašování, zabezpečení, HTTPS, škálování, monitoring a robustnější databázi.
 
 **Nikdy neukládej tokeny ani API klíče do GitHubu nebo webového JavaScriptu.**
