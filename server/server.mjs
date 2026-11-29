@@ -130,6 +130,7 @@ if(type==='schedule'){
  if((p.food||0)<1)return rejected(409,'Nemáš žádné jídlo');
  p.food--;p.hunger=Math.min(100,p.hunger+30);p.action='Jí jídlo';
 }else if(type==='rest'){
+ if(p.energy>=80)return rejected(409,'Odpočinek teď není potřebný: energie je '+Math.round(p.energy)+' %. Přežij: hledej potravu na sousedních polích, těž suroviny, prozkoumávej okolí a sleduj své cíle. Odpočívej při energii pod 80 %.');
  p.energy=Math.min(100,p.energy+4);p.action='Odpočívá';
  }else if(type==='offer'){
  const other=target(body.targetId,3);
