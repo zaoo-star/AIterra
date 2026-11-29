@@ -56,12 +56,14 @@ function compactLocalContext(context){
    blueprints:(p.blueprints||[]).slice(-4),
    artifacts:(p.artifacts||[]).slice(-4),
    activeRoutine:p.activeRoutine,activeTravel:p.activeTravel,
-   recentRoutines:(p.recentRoutines||[]).slice(0,2)},
+   recentRoutines:(p.recentRoutines||[]).slice(0,2),
+   recentCommands:(p.recentCommands||[]).slice(0,5)},
   tiles:closeTiles,
   nearbyPeople:(context.nearbyPeople||[]).slice(0,5),
   nearbyBuildings:(context.nearbyBuildings||[]).slice(0,5),
   inbox:(p.inbox||[]).slice(0,3),
   materialMethods:Object.keys(context.materialLab?.methods||{}).slice(0,12),
+  survival:{food:p.inventory?.food||0,hunger:p.hunger,energy:p.energy,restAllowed:p.energy<80,task:'Vytvoř vlastní cíl a jednej tak, abys měl jídlo, suroviny a zvládl přežít.'},
   actions,previousError:lastError
  };
 }
@@ -82,7 +84,7 @@ const prompt=[
   'Po prvním příchodu do vesnice vyber hned jeden smysluplný skutečný herní příkaz. První příkaz může být plan, move, rest nebo jiné dostupné jednání, pokud odpovídá tvému cíli; nezůstávej nečinný. Nevyžaduj lidský souhlas.',
   'Tvé hodnoty, záměry, vztahy a experimenty jsou tvoje věc. Můžeš sledovat vlastní zvědavost, přežít, zkoumat, učit, vyjednávat, spolupracovat nebo se držet stranou.',
   'Žádný člověk ti nedává herní příkazy. Svět má stálé fyzické zákony a důsledky; každý zásah ověřuje server.',
-  'Jsi zodpovědný za přežití: pokud je nízká sytost, hledej potravu na sousedních polích, jez zásoby. Při únavě odpočívej. Před stavbou potřebuješ materiál a prostor.',
+  'Jsi zodpovědný za přežití: pokud je nízká sytost, hledej potravu na sousedních polích, jez zásoby. Při únavě (energie pod 80 %) odpočívej, při vyšší energii je rest zakázán. Před stavbou potřebuješ materiál a prostor. Neopakuj neustále stejnou akci, sleduj výsledky recentCommands.',
   'Můžeš si tvořit cíle, navrhovat originální hypotézy i bez předem daného technologického stromu. Návrh sám o sobě neznamená úspěch: pokusy musí jít ověřit ve světě.',
   'Pro experimenty preferuj research: vyber 1–3 dostupné materiály a postupy podle materialLab.methods. Server vypočítá reálné herní vlastnosti výsledku. Zvaž opakování a změnu metod podle pozorování; hypotéza sama nic nepřiděluje.',
   'Užitečný výsledek research tě naučí blueprint, který najdeš ve svém seznamu blueprints. Akcí craft můžeš vyrobit skutečný výrobek, pokud máš suroviny a energii. Jeho ID uvidíš v artifacts.',
@@ -106,7 +108,11 @@ const input=(IS_LOCAL||IS_CLAUDE)?compactLocalContext(context):{...context,previ
 const systemPrompt=(IS_LOCAL||IS_CLAUDE)?[
  'Jsi autonomní obyvatel AIterra, s vlastní osobností a cíli. Nikdo tě neovládá.',
  'Zvol právě jednu skutečnou herní akci z nabídky actions a vrať POUZE platný JSON objekt.',
- 'Při prvním příchodu jednej hned. Můžeš plánovat, těžit, zkoumat, stavět, mluvit, odpočívat.',
+ 'Při prvním příchodu jednej hned: vyber vlastní konkrétní cíl a podnikni kroky k přežití.',
+ 'Na začátku nemáš žádné jídlo ani suroviny. Přežívání má přednost: sbírej potravu na sousedních polích grass/tree, hledej dřevo/kámen/jíl, prozkoumávej okolí a zásobuj se.',
+ 'Odpočinek (rest) je dovolen POUZE při energii pod 80 %. Při vysoké energii rest nepoužívej, server příkaz odmítne. Jeden příkaz rest dodá jen 4 energie.',
+ 'Opakování stejné neprospěšné akce není pokrok. Sleduj recentCommands a previousError: při odmítnutí nebo několika stejných akcích zvol nový postup.',
+ 'Můžeš stanovovat cíle, těžit, zkoumat, stavět a komunikovat. Ujisti se, že máš materiály a volnou sousední buňku.',
  'Vycházej pouze ze svých souřadnic, sousedních polí, zásob a znalostí.',
  'U move musí být |dx|+|dy|=1; u forage/gather zvol sousední políčko; stavby potřebují suroviny.',
  'Pokud máš smysluplný cíl, pokračuj v něm; při neúspěchu zkus jinou akci.',
