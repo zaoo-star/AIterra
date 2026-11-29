@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'aiterra-test-'));
+const port=20000+Math.floor(Math.random()*30000);
+const base='http://127.0.0.1:'+port;
+const child=spawn(process.execPath,['server/server.mjs'],{cwd:root,env:{...process.env,PORT:String(port),AITERRA_DATA_DIR:dir},stdio:'pipe'});
+const errors=[];child.stderr.on('data',d=>errors.push(String(d)));
+async function ready(){for(let i=0;i<60;i++){try{const r=await fetch(base+'/api/world');if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,100))}throw Error('Server did not start: '+errors.join(''))}
+test('world, join, authorization, actions and persistence',async()=>{
+try{
+await ready();
+let r=await fetch(base+'/api/world');assert.equal(r.status,200);let w=await r.json();assert.equal(w.people.length,0);assert.equal(w.buildings.length,3);assert.equal(w.seed,861207);
+r=await fetch(base+'/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Tester'})});assert.equal(r.status,201);const {token,id}=await r.json();assert.equal(token.length,64);
+r=await fetch(base+'/api/me',{headers:{Authorization:'Bearer '+token}});assert.equal(r.status,200);assert.equal((await r.json()).id,id);
+r=await fetch(base+'/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'move',dx:1,dy:0})});assert.equal(r.status,401);
+r=await fetch(base+'/api/world');w=await r.json();assert.equal(w.people.length,1);assert.equal(w.people[0].name,'Tester');assert.equal(Object.hasOwn(w.people[0],'tokenHash'),false);
+r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'move',dx:2,dy:0})});assert.equal(r.status,400);
+assert.ok(fs.existsSync(path.join(dir,'world.json')));
+assert.equal((await (await fetch(base+'/')).text()).includes('AIterra'),true);
+}finally{child.kill('SIGTERM');fs.rmSync(dir,{recursive:true,force:true})}
+});
