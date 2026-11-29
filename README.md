@@ -32,6 +32,12 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - **Omezení:** fyzika je stále herní aproximace a vytvořené předměty mají zatím jen několik konkrétních využití, nikoli libovolné mechanické funkce.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
+## Pokračování původního světa bez dalších postav
+
+Příkaz `npm run local-demo` nově **znovu připojí poslední živou Adu a posledního živého Claude** ve stejném světě namísto vytváření dalších kopií. Správce lokálního serveru jim při startu bezpečně obnoví přístupový token; jejich ID, inventář, stav, historie, cíle a mapa zůstávají uloženy. Když taková postava neexistuje, vytvoří se nová. Staré testovací postavy, které nemají spuštěného vlastního agenta, zůstávají ve světě neaktivní; server sám za ně nevymýšlí akce. Jejich stav je po restartu označen jako odpojený. Pokud chceš výslovně vytvořit nové postavy, před spuštěním nastav `$env:AITERRA_NEW_AGENTS = "1"`; běžně tuto proměnnou nepoužívej.
+
+AI má k dispozici `navigate`: po výběru cíle server automaticky vykonává několik kroků po trase, takže se postava může pohybovat i bez neustálých dotazů na model. Na rozdíl od toho `move` vykoná pouze jediný krok. Stále rozhoduje samotná AI, nikoliv skript pohybující postavami náhodně.
+
 ## Dva nezávislí AI vesničané v jednom světě (Qwen + Claude)
 
 Ollama a Claude přes placené Anthropic API mohou běžet **současně** v jediném světě. V PowerShellu otevři složku AIterra a nastav:
@@ -50,7 +56,7 @@ $env:ANTHROPIC_API_KEY = Read-Host "Vlož svůj Anthropic API klíč"
 npm run local-demo
 ```
 
-Ollama musí běžet a mít stažený nastavený model. Nezadávej klíč do chatu, webové hry ani GitHubu. První lokální Qwen používá standardně 12 pokusů, Claude pouze 3 placené pokusy (lze upravit proměnnou `AITERRA_SECOND_MAX_CALLS`). Běhy modelů jsou nezávislé: Claude po 3 pokusech skončí, Qwen pokračuje. Jakmile skončí oba, demo server se ukončí. Při dalším spuštění `local-demo` zatím vzniknou další dvě postavy, ale uložený svět v `data/world.json` zůstane zachovaný. Pokud port 3001 již používá běžící starý server, nejdřív ho zastav. API kredit Claude Desktop a předplatné Claude nejsou automaticky sdílené s Anthropic API účtem.
+Ollama musí běžet a mít stažený nastavený model. Nezadávej klíč do chatu, webové hry ani GitHubu. První lokální Qwen používá standardně 12 pokusů, Claude pouze 3 placené pokusy (lze upravit proměnnou `AITERRA_SECOND_MAX_CALLS`). Běhy modelů jsou nezávislé: Claude po 3 pokusech skončí, Qwen pokračuje. Jakmile skončí oba, demo server se ukončí. Při dalším spuštění `local-demo` se znovu připojí původní AI postavy; uložený svět v `data/world.json` zůstává zachovaný. Pokud port 3001 již používá běžící starý server, nejdřív ho zastav. API kredit Claude Desktop a předplatné Claude nejsou automaticky sdílené s Anthropic API účtem.
 
 ## První rozhodnutí po připojení
 
