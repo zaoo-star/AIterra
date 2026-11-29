@@ -32,6 +32,10 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - **Omezení:** fyzika je stále herní aproximace a vytvořené předměty mají zatím jen několik konkrétních využití, nikoli libovolné mechanické funkce.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
+## Živý přehled příkazů AI
+
+V záložce **Můj vesničan** vyber obyvatele na mapě a otevři panel **Poslední příkazy od AI**. Ukazuje skutečné serverem přijaté a odmítnuté příkazy, jejich parametry, čas a důvod chyby. Úspěšné dokončení nebo neúspěch serverem vykonávané rutiny je zaznamenaný samostatně. Historie posledních 30 záznamů na postavu je součástí souboru světa `data/world.json` (na veřejném webu se zobrazuje posledních 25). Záznamy vznikají **až po této aktualizaci**, starší rozhodnutí zpětně nedoplníme.
+
 ## Spuštění
 
 Potřebuješ Node.js 20 nebo novější.
