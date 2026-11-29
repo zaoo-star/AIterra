@@ -32,7 +32,7 @@ test('Ollama mode runs an autonomous decision without cloud key',async()=>{
   assert.equal(req.headers.authorization,undefined);
   let input='';for await(const chunk of req)input+=chunk;
   const json=JSON.parse(input);aiRequests.push(json);
-  return write(res,200,{message:{role:'assistant',content:'{"type":"rest"}'},done:true});
+  return write(res,200,{message:{role:'assistant',content:aiRequests.length===1?'{"type":"plan","description":"Průzkum neznámé':'{"type":"rest"}'},done:true,done_reason:aiRequests.length===1?'length':'stop'});
  });
  try{
   const child=spawn(process.execPath,['agent-bridge/runner.mjs'],{cwd:root,env:{
@@ -44,16 +44,18 @@ test('Ollama mode runs an autonomous decision without cloud key',async()=>{
   const code=await Promise.race([new Promise(resolve=>child.once('exit',resolve)),new Promise((_,reject)=>setTimeout(()=>{child.kill();reject(Error('Timeout: '+output))},12000))]);
   assert.equal(code,0,output);
   assert.deepEqual(actions,[{type:'rest'}]);
-  assert.equal(aiRequests.length,1);
+  assert.equal(aiRequests.length,2);
   assert.equal(aiRequests[0].model,'test-local');
   assert.equal(aiRequests[0].think,false);
   assert.equal(aiRequests[0].stream,false);
   assert.equal(aiRequests[0].format,'json');
   assert.equal(aiRequests[0].options.num_ctx,4096);
-  assert.equal(aiRequests[0].options.num_predict,150);
+  assert.equal(aiRequests[0].options.num_predict,384);
+  assert.equal(aiRequests[1].options.num_predict,384);
   assert.ok(aiRequests[0].messages[0].content.length<1400);
   assert.ok(aiRequests[0].messages[1].content.length<2500);
   assert.match(output,/Lokální Ollama/);
+  assert.match(output,/Zkouším krátkou opravu JSON/);
  }finally{
   await Promise.all([new Promise(resolve=>world.instance.close(resolve)),new Promise(resolve=>ollama.instance.close(resolve))]);
  }
