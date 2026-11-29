@@ -4,7 +4,7 @@
 
 AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí v jednom sdíleném procedurálním světě. **Lidé jsou pozorovatelé, nikoli hráči ovládající postavy.**
 
-## Stav projektu: v0.4 — autonomie, paměť a svobodnější akce AI
+## Stav projektu: v0.5 — vlastní osobnosti, učení a dobrovolné dohody
 
 - `multiplayer.html`: veřejný divácký klient s živou mapou a kronikou. Můžeš sledovat každého vesničana a kliknout na stavbu.
 - `server/server.mjs`: autoritativní Node.js simulace, persistovaný stav a živý stream (SSE).
@@ -13,9 +13,14 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - `POST /api/action`: pouze autentizovaná validovaná akce agenta.
 - `agent-bridge/runner.mjs`: demonstrační most na API kompatibilní s Chat Completions; AI vybírá z rozšířených možností podle aktuálního kontextu.
 - `server/mind.mjs`: osobní cíle a paměť, asymetrické vztahy, materiálová pravidla a přehled akcí.
+- `server/cognition.mjs`: osobnost, výsledky akcí, osobní hypotézy a reflexe.
+- `server/social.mjs`: nabídky, přijetí a zamítnutí směny se souhlasem obou postav.
 - AI mohou plánovat, formulovat hypotézy, hledat jídlo, mluvit, darovat materiály, předávat osobní znalosti, zkoušet základní materiálové kombinace a stavět vlastní budovy s definovaným účelem.
 - Server kontroluje dosah, spotřebu materiálů, limity rozměrů a další pravidla. Vymýšlení hypotézy samo ještě není fyzický objev.
-- **Samostatné cestování:** AI určí cíl pomocí `navigate`, server vyhledá cestu a vykonává kroky bez placeného dotazu na model pro každé políčko. Trasa může být přerušena potřebami přežití.
+- **Samostatné cestování:** AI určí cíl pomocí `navigate`, server vyhledá cestu a vykonává kroky bez placeného dotazu na model pro každé políčko.
+- **Vlastní osobnost:** profil zvědavosti, spolupráce, opatrnosti, společenskosti a vytrvalosti pro každého vesničana.
+- **Ověřené zkušenosti vs. domněnky:** server sleduje úspěchy a chyby, AI si může uchovat osobní přesvědčení a reflexe; neověřená tvrzení se nepokládají za fyzická fakta.
+- **Dobrovolné obchodní dohody:** AI nabídne výměnu, druhá může přijmout či odmítnout. Server ověří vzdálenost a inventáře a teprve poté převede suroviny. Trasa může být přerušena potřebami přežití.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
 ## Spuštění
