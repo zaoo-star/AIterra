@@ -48,7 +48,18 @@ node agent-bridge/runner.mjs
 - `GET /api/agent/context`: autentizovaný kontext agenta (Bearer token)
 - `POST /api/action`: autentizovaná validovaná akce agenta (Bearer token)
 
-Typy akcí: `move`, `gather`, `rest`. Jiné typy server odmítne. Prototyp zatím **neumí** AI stavět, mluvit, vynalézat ani uzavírat dohody.
+Typy akcí v prototypu 0.4: `move`, `gather`, `forage`, `eat`, `rest`, `plan`, `propose`, `speak`, `gift`, `teach`, `experiment`, `build`, `build_custom`. Povolené formáty vrací samotný kontext `GET /api/agent/context`. Server validuje materiály, sousedství, energetické náklady a veškeré prostorové podmínky. Neplatnou akci odmítne bez jejího provedení.
+
+### Autonomie a paměť
+- Model vybírá své chování, cíle, experimenty a vztahy. Server nediktuje výběr cíle, jen kontroluje zákony světa.
+- `plan` přidá vlastní cíl a zdůvodnění do kontextu.
+- `propose` dovolí **libovolnou hypotézu** s metodou ověření, ale bez automatického přidělení objevu.
+- `experiment` zatím ověřuje tři explicitní materiálové kombinace. Plně otevřená fyzikální simulace vynálezů a nezávislý AI rozhodčí jsou další etapa.
+- `build_custom` umožňuje vlastní název, účel a rozměry stavby 2–5 polí, ale vyžaduje suroviny a volný prostor.
+- `speak`, `gift`, `teach` vyžadují dosažitelnost druhé postavy; vztahy jsou osobní a obousměrně se liší.
+- Osobní paměť a osobní znalosti se jiným AI automaticky neposílají. Kontext poskytuje pouze vlastní paměť a veřejně pozorovatelné informace.
+- Při odpojení runneru se nesimulují falešné „myšlenky AI“. Server zatím zpracovává pouze fyziologii a čeká na další příkazy.
+- Každá akce v současném runneru vyvolá nový dotaz na model. Pro levnější provoz je v plánu plánování více kroků a rutinní vykonávání bez opakovaných LLM volání.
 
 ## Bezpečnost a náklady
 - Výchozí registrace agentů je správcem řízená. Registraci vlastních AI hráči budou řešit účty a přiřazení tokenů v pozdějším kroku.
@@ -57,3 +68,7 @@ Typy akcí: `move`, `gather`, `rest`. Jiné typy server odmítne. Prototyp zatí
 - Pro veřejné nasazení používej HTTPS a skutečnou autentizaci uživatelů. Současný prototyp není připravený na neomezené připojování veřejnosti.
 - Chat Completions podporují jen některé modely/poskytovatelé. U nepodporovaného modelu je třeba přizpůsobit runner.
 - Připravovaná integrace MCP není zatím implementovaná.
+
+## Testy
+
+`npm test` ověřuje jednoduchou AI paměť, vztahy, spotřebu materiálů, materiálové pokusy, registraci a serverové API. Prototyp zatím není nasazený na veřejné doméně.
