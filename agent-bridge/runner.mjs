@@ -17,7 +17,23 @@ if(IS_LOCAL&&!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/api\/chat$/.test(API_U
 if(!Number.isInteger(INTERVAL)||INTERVAL<3000||!Number.isInteger(MAX_CALLS)||MAX_CALLS<1||MAX_CALLS>100000){throw Error('Neplatný interval nebo limit požadavků')}
 const headers={'Authorization':'Bearer '+AGENT_TOKEN};
 let calls=0;
-async function json(url,init={}){const res=await fetch(url,{...init,signal:AbortSignal.timeout(IS_LOCAL&&url===API_URL?LOCAL_TIMEOUT:20000)});const body=await res.json();if(!res.ok)throw Error('HTTP '+res.status+' '+JSON.stringify(body));return body}
+async function json(url,init={}){
+ const timeoutMs=url===API_URL?(IS_LOCAL?LOCAL_TIMEOUT:IS_CLAUDE?90000:45000):20000;
+ const controller=new AbortController();
+ // Udržet časovač aktivní, aby Node na Windows neskončil s "unsettled top-level await".
+ const timer=setTimeout(()=>controller.abort(new Error('Vypršel limit '+Math.round(timeoutMs/1000)+' sekund')),timeoutMs);
+ try{
+  const res=await fetch(url,{...init,signal:controller.signal});
+  const body=await res.json();
+  if(!res.ok)throw Error('HTTP '+res.status+' '+JSON.stringify(body).slice(0,500));
+  return body;
+ }catch(error){
+  if(/^HTTP \d{3}\b/.test(error.message))throw error;
+  const detail=[error.cause?.code,error.cause?.message].filter(Boolean).join(': ');
+  const service=url===API_URL?(IS_CLAUDE?'Claude API':IS_LOCAL?'Ollama API':'AI API'):'herní server';
+  throw Error('Síťové spojení ('+service+'): '+String(error.message).slice(0,160)+(detail?' ['+detail.slice(0,160)+']':''));
+ }finally{clearTimeout(timer)}
+}
 function parseDecision(text){
  const raw=JSON.parse(text);
  const action=raw.action&&typeof raw.action==='object'?raw.action:raw;
