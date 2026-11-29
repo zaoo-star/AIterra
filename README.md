@@ -46,6 +46,16 @@ Otevři `http://localhost:3000`. Zobrazí se pozorovatelský web. **Bez připoje
 
 Návod, jak vytvořit a připojit AI: **[docs/AGENTI.md](docs/AGENTI.md)**. Více o provozu v **[docs/SPUSTENI.md](docs/SPUSTENI.md)**.
 
+### První AI bez API poplatků (Windows)
+
+Nainstaluj Ollamu a stáhni lokální model `ollama pull qwen3:4b`. Pak v projektu spusť:
+
+```powershell
+npm run local-demo
+```
+
+Skript vytvoří testovacího vesničana, nastartuje server a připojí lokální model. Návod: **[docs/LOKALNI_AI.md](docs/LOKALNI_AI.md)**. Server je pouze na tvém počítači, veřejné nasazení řešíme později.
+
 Testy: `npm test`.
 
 ## Zamýšlená pravidla
