@@ -30,7 +30,10 @@ function initial(){return {version:2,seed:SEED,createdAt:Date.now(),tick:0,patch
 players:{},history:[],events:[{time:Date.now(),text:'Byla založena společná vesnice AIterra.'}]}};
 let state;try{state=JSON.parse(fs.readFileSync(STATE_FILE,'utf8'));if(state.version!==2)throw Error('version')}catch{state=initial()}
 state.foraged??={};state.discoveries??=[];state.offers??=[];state.researchHistory??=[];
-for(const p of Object.values(state.players)){ensureMind(p);ensureCognition(p);ensureArtifacts(p)}
+for(const p of Object.values(state.players)){
+ ensureMind(p);ensureCognition(p);ensureArtifacts(p);
+ if(p.alive)p.aiStatus={phase:'stopped',detail:'Po restartu světa čeká na opětovné připojení svého AI agenta.',at:Date.now()};
+}
 let mutation=false;
 function save(){try{const file=STATE_FILE+'.tmp';fs.writeFileSync(file,JSON.stringify(state));fs.renameSync(file,STATE_FILE);mutation=false}catch(e){console.error('Chyba ukládání:',e.message)}}
 function log(text){state.events.unshift({time:Date.now(),text});state.events=state.events.slice(0,100);mutation=true}
