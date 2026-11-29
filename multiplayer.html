@@ -12,7 +12,7 @@
 <script>
 'use strict';(()=>{
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
-let world=null,camera={x:0,y:0,tile:22},drag=null,changed=true,selectedId=null,connection=null;
+let world=null,camera={x:0,y:0,tile:22},drag=null,changed=true,selectedId=null,connection=null,lastCommandRenderKey=null;
 const palette={grass:['#52794b','#618455','#557a4c'],path:['#94856b','#a39478'],tree:['#466747','#557953'],stone:['#707971','#7d837c'],clay:['#897158','#9f8464'],water:['#3b6d84','#3e738a'],mountain:['#777d70','#858978'],sand:['#a39c74','#b6ab83']};
 function hash(x,y,n=0){let a=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(n+861207,1442695041))|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
 function terrain(x,y){const key=x+','+y;if(world&&Object.hasOwn(world.changes,key))return world.changes[key];if(Math.hypot(x,y)<12)return hash(x,y,9)<.09?'path':'grass';const v=Math.sin(x*.042)+Math.cos(y*.037)+Math.sin((x+y)*.018)*.55+(hash(Math.floor(x/7),Math.floor(y/7),4)-.5)*.8;if(v< -1.15)return 'water';if(v>1.65)return 'mountain';const r=hash(x,y,3);if(r<.13)return 'tree';if(r<.17)return 'stone';if(r<.195)return 'clay';return v< -.67?'sand':'grass'}
@@ -29,6 +29,8 @@ $('buildings').innerHTML=world.buildings.map(b=>'<div class="item"><button data-
 $('history').innerHTML=world.events.slice(0,40).map(e=>'<div class="item">'+new Date(e.time).toLocaleString('cs-CZ')+': '+textSafe(e.text)+'</div>').join('')+world.history.map(x=>'<div class="item">† '+textSafe(x.name)+' — '+textSafe(x.cause)+'</div>').join('');
 const p=myPerson();$('person').innerHTML=p?'<div class="statgrid">'+[['Zdraví',p.hp],['Sytost',p.hunger],['Energie',p.energy]].map(([k,v])=>'<div class="stat">'+k+'<b>'+Math.round(v)+' %</b></div>').join('')+'</div><p><strong>'+textSafe(p.name)+'</strong> · '+textSafe(p.action)+'</p><p>Pozice: '+p.x+', '+p.y+'</p><p>Inventář: 🪵 '+p.wood+' · 🪨 '+p.stone+' · 🟫 '+p.clay+'</p>':'<p>Ve světě zatím nežije žádný agent. Připojení agentů nastavuje správce serveru.</p>';
 const commands=p?.commands||[];
+const commandRenderKey=(p?.id||'none')+JSON.stringify(commands);
+if(commandRenderKey!==lastCommandRenderKey){lastCommandRenderKey=commandRenderKey;
 $('commands').innerHTML=!p?'<p class="muted">Nejprve vyber vesničana.</p>':!commands.length?'<p class="muted">AI zatím neposlala žádný zaznamenaný příkaz. Nové příkazy se objeví automaticky.</p>':commands.map((entry,i)=>{
  const ok=entry.status==='přijato'||entry.status==='dokončeno';
  const when=Number.isFinite(entry.time)?new Date(entry.time).toLocaleString('cs-CZ'):'';
@@ -36,7 +38,7 @@ $('commands').innerHTML=!p?'<p class="muted">Nejprve vyber vesničana.</p>':!com
  const label={move:'Pohyb',navigate:'Cesta',schedule:'Vícekrokový plán',gather:'Těžba',forage:'Hledání jídla',eat:'Jídlo',rest:'Odpočinek',plan:'Vlastní cíl',propose:'Nový nápad',research:'Experiment',experiment:'Pokus',build:'Stavba',build_custom:'Vlastní stavba',speak:'Rozhovor',offer:'Obchodní nabídka',respond_offer:'Odpověď na obchod',gift:'Darování',teach:'Výuka',craft:'Výroba',use_item:'Použití nástroje',gift_item:'Darování výrobku',teach_blueprint:'Výuka postupu',believe:'Přesvědčení',reflect:'Reflexe',cancel_schedule:'Zrušení plánu'}[type]||type;
  const payload=JSON.stringify(entry.command,null,2);
  return '<details class="command"'+(i===0?' open':'')+'><summary><span><strong>'+textSafe(label)+'</strong> <code>'+textSafe(type)+'</code></span><span class="'+(ok?'ok':'error')+'">'+textSafe(entry.status)+'</span><span class="time">'+textSafe(when)+'</span></summary>'+(entry.reason?'<p class="error">'+textSafe(entry.reason)+'</p>':'')+'<pre>'+textSafe(payload)+'</pre></details>';
-}).join('');
+}).join('');}
 $('relations').textContent=p?'Znalosti: '+(p.knowledge.length?p.knowledge.join(', '):'zatím žádné')+' · Vztahy: '+Object.keys(p.relationships).length:'—'}
 function modal(b){$('modalTitle').textContent=b.kind;$('modalBody').innerHTML='<b>Stavitel:</b> '+textSafe(b.builder)+'<br><b>Účel:</b> '+textSafe(b.purpose)+'<br><b>Materiály:</b> '+textSafe(b.materials)+'<br><b>Stav:</b> '+b.condition+' %<br><b>Návštěvy:</b> '+b.visits+'<br><b>Existuje od:</b> '+new Date(b.createdAt).toLocaleString('cs-CZ');$('modal').classList.add('on')}
 $('home').onclick=()=>{camera.x=camera.y=0;changed=true};$('follow').onclick=()=>{const p=myPerson();if(p){camera.x=p.x;camera.y=p.y;changed=true}};
