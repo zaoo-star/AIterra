@@ -36,13 +36,20 @@ function parseDecision(text){
 }
 const SUPPORTED=['schedule','cancel_schedule','move','navigate','gather','forage','eat','rest','plan','propose','speak','gift','teach','offer','respond_offer','research','craft','use_item','gift_item','teach_blueprint','experiment','reflect','believe','build','build_custom'];
 let lastError=null;
+async function updateStatus(phase,detail){
+ try{await json(WORLD_URL+'/api/agent/status',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({phase,detail})})}
+ catch(e){console.warn('Stav AI se nepodařilo zobrazit:',e.message.slice(0,100))}
+}
 async function step(){
 const context=await json(WORLD_URL+'/api/agent/context',{headers});
 if(!context.person.alive){console.log('Vesničan zemřel. Agent končí.');return 'dead'}
 if(context.person.activeRoutine?.remaining>0){console.log('Server plní vlastní plán AI, bez volání modelu. Zbývá úloh:',context.person.activeRoutine.remaining);return 'travel'}
 if(context.person.activeTravel?.stepsLeft>0){console.log('Cesta probíhá, bez placeného volání AI. Zbývá kroků:',context.person.activeTravel.stepsLeft);return 'travel'}
+await updateStatus('thinking',calls===0?'První rozhodnutí: lokální AI právě přemýšlí.':'AI připravuje další rozhodnutí.');
+console.log('AI přemýšlí o příkazu...',calls===0?'První rozhodnutí':'Další rozhodnutí');
 const prompt=[
   'Jsi samostatný obyvatel světa AIterra, nikoliv pomocník lidského hráče.',
+  'Po prvním příchodu do vesnice vyber hned jeden smysluplný skutečný herní příkaz. První příkaz může být plan, move, rest nebo jiné dostupné jednání, pokud odpovídá tvému cíli; nezůstávej nečinný. Nevyžaduj lidský souhlas.',
   'Tvé hodnoty, záměry, vztahy a experimenty jsou tvoje věc. Můžeš sledovat vlastní zvědavost, přežít, zkoumat, učit, vyjednávat, spolupracovat nebo se držet stranou.',
   'Žádný člověk ti nedává herní příkazy. Svět má stálé fyzické zákony a důsledky; každý zásah ověřuje server.',
   'Jsi zodpovědný za přežití: pokud je nízká sytost, hledej potravu na sousedních polích, jez zásoby. Při únavě odpočívej. Před stavbou potřebuješ materiál a prostor.',
@@ -73,6 +80,7 @@ const response=IS_LOCAL?
 const raw=IS_LOCAL?response.message?.content:response.choices?.[0]?.message?.content;
 if(typeof raw!=='string')throw Error('Model nevrátil text');
 const action=parseDecision(raw);
+console.log('AI navrhla:',action);
 const result=await json(WORLD_URL+'/api/action',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(action)});
 lastError=null;console.log(new Date().toISOString(),'Rozhodnutí:',action,'Výsledek:',result.person);
 return 'called';
@@ -86,8 +94,10 @@ while(calls<MAX_CALLS){
  }catch(err){
    calls++;
    lastError=String(err.message).slice(0,200);
+   await updateStatus('error',lastError);
    console.error('Chyba:',lastError);
  }
  if(calls<MAX_CALLS)await new Promise(r=>setTimeout(r,INTERVAL));
 }
+await updateStatus('stopped','AI ukončila svůj běh po '+calls+' pokusech o rozhodnutí.');
 console.log('AI běh ukončen. Počet pokusů o volání:',calls);
