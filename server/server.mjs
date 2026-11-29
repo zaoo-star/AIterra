@@ -10,6 +10,8 @@ const STATE_FILE=path.join(DATA,'world.json');
 const PORT=Number(process.env.PORT||3000);
 const SEED=861207, DAY_MS=3_600_000, TICK_MS=2000;
 const MAX_BODY=4096, MAX_PLAYERS=200;
+const ADMIN_KEY=process.env.AITERRA_ADMIN_KEY||'';
+function adminAuthorized(req){const candidate=req.headers['x-admin-key'];if(!ADMIN_KEY||typeof candidate!=='string')return false;const a=Buffer.from(candidate),b=Buffer.from(ADMIN_KEY);return a.length===b.length&&crypto.timingSafeEqual(a,b)}
 const clients=new Set();
 fs.mkdirSync(DATA,{recursive:true});
 
@@ -38,7 +40,8 @@ function limit(req,res){const ip=req.socket.remoteAddress||'?';const now=Date.no
 async function api(req,res,url){
 if(!limit(req,res))return;
 if(req.method==='GET'&&url.pathname==='/api/world')return send(res,200,publicState());
-if(req.method==='POST'&&url.pathname==='/api/join'){
+if(req.method==='POST'&&url.pathname==='/api/agents/register'){
+if(!adminAuthorized(req))return bad(res,403,'Registrace agentů vyžaduje správce serveru');
 const body=await readBody(req);
 const name=String(body.name||'').trim();
 if(!/^[\p{L}\p{N} _-]{2,24}$/u.test(name))return bad(res,400,'Jméno: 2–24 znaků, písmena/číslice/mezery');
@@ -48,10 +51,15 @@ const id=crypto.randomUUID(),token=crypto.randomBytes(32).toString('hex'),pos=sp
 state.players[id]={id,tokenHash:crypto.createHash('sha256').update(token).digest('hex'),name,...pos,alive:true,hp:100,hunger:100,energy:100,wood:0,stone:0,clay:0,action:'Zkoumá vesnici',knowledge:[],relationships:{},bornAt:Date.now(),lastCommand:Date.now()};
 log(name+' se objevil/a ve vesnici.');save();broadcast();return send(res,201,{id,token,name})
 }
+if(req.method==='GET'&&url.pathname==='/api/agent/context'){
+const p=authenticate(req);if(!p)return bad(res,401,'Neplatný token agenta');
+const tiles=[];for(let dy=-5;dy<=5;dy++){const row=[];for(let dx=-5;dx<=5;dx++){const x=p.x+dx,y=p.y+dy;row.push({x,y,terrain:terrain(x,y),blocked:!walkable(x,y)});}tiles.push(row)}
+return send(res,200,{person:{id:p.id,name:p.name,alive:p.alive,x:p.x,y:p.y,hp:p.hp,hunger:p.hunger,energy:p.energy,inventory:{wood:p.wood,stone:p.stone,clay:p.clay},knowledge:p.knowledge,relationships:p.relationships},tiles,nearbyPeople:Object.values(state.players).filter(q=>q.alive&&q.id!==p.id&&Math.abs(q.x-p.x)<=5&&Math.abs(q.y-p.y)<=5).map(q=>({name:q.name,x:q.x,y:q.y})),actions:['move','gather','rest'],note:'Výstup určený pro externí AI bridge; server rozhoduje o platnosti každé akce.'})
+}
 if(req.method==='POST'&&url.pathname==='/api/action'){
 const p=authenticate(req);if(!p)return bad(res,401,'Neplatný přístupový token');if(!p.alive)return bad(res,409,'Tento vesničan zemřel');
 const body=await readBody(req);
-if(Date.now()-p.lastCommand<250)return bad(res,429,'Akce jsou příliš rychlé');
+if(Date.now()-p.lastCommand<850)return bad(res,429,'Akce jsou příliš rychlé');
 p.lastCommand=Date.now();
 if(body.type==='move'){
 const dx=Number(body.dx),dy=Number(body.dy);
