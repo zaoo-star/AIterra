@@ -10,6 +10,7 @@ import {negotiate,resolveOffer,pendingFor,expireOffers} from './social.mjs';
 import {createRoutine,routineContext,stopRoutine,advanceRoutine} from './routines.mjs';
 import {simulateResearch,researchContext} from './material-lab.mjs';
 import {ensureArtifacts,learnBlueprint,blueprint,craft,useItem,gatherBonus,transferItem} from './artifacts.mjs';
+import {addCommand,visibleCommands} from './command-log.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const DATA=path.resolve(process.env.AITERRA_DATA_DIR||path.join(ROOT,'data'));
@@ -38,7 +39,7 @@ function terrain(x,y){const k=x+','+y;if(Object.hasOwn(state.patches,k))return s
 const occupied=(x,y)=>state.buildings.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
 function walkable(x,y){return Number.isSafeInteger(x)&&Number.isSafeInteger(y)&&Math.abs(x)<100000&&Math.abs(y)<100000&&!occupied(x,y)&&!['water','mountain'].includes(terrain(x,y))}
 function spawn(){for(let r=1;r<24;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(Math.abs(x)===r||Math.abs(y)===r){if(walkable(x,y)&&!Object.values(state.players).some(p=>p.alive&&p.x===x&&p.y===y))return {x,y}}return {x:0,y:8}}
-function publicState(){return {seed:state.seed,day:Math.floor((Date.now()-state.createdAt)/DAY_MS)+1,tick:state.tick,buildings:state.buildings,people:Object.values(state.players).filter(p=>p.alive).map(({id,name,x,y,hp,hunger,energy,wood,stone,clay,food,action,knowledge,relationships,goals})=>({id,name,x,y,hp,hunger,energy,wood,stone,clay,food:food||0,action,knowledge,relationships,goals:goals||[]})),events:state.events.slice(0,30),changes:state.patches,history:state.history.slice(-25),discoveries:state.discoveries}}
+function publicState(){return {seed:state.seed,day:Math.floor((Date.now()-state.createdAt)/DAY_MS)+1,tick:state.tick,buildings:state.buildings,people:Object.values(state.players).filter(p=>p.alive).map(({id,name,x,y,hp,hunger,energy,wood,stone,clay,food,action,knowledge,relationships,goals,commands})=>({id,name,x,y,hp,hunger,energy,wood,stone,clay,food:food||0,action,knowledge,relationships,goals:goals||[],commands:(commands||[]).slice(0,25)})),events:state.events.slice(0,30),changes:state.patches,history:state.history.slice(-25),discoveries:state.discoveries}}
 function send(res,status,obj){const text=JSON.stringify(obj);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Content-Length':Buffer.byteLength(text),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(text)}
 function bad(res,code,error){send(res,code,{error})}
 function readBody(req){return new Promise((resolve,reject)=>{let buf='';req.on('data',c=>{buf+=c;if(buf.length>MAX_BODY){reject(new Error('Příliš velký požadavek'));req.destroy()}});req.on('end',()=>{try{resolve(JSON.parse(buf||'{}'))}catch{reject(new Error('Neplatný JSON'))}});req.on('error',reject)})}
@@ -72,7 +73,7 @@ const body=await readBody(req);
 if(Date.now()-p.lastCommand<850)return bad(res,429,'Akce jsou příliš rychlé');
 p.lastCommand=Date.now();
 const type=body.type;
-const rejected=(status,message)=>{recordOutcome(p,type,false,{reason:message,tick:state.tick});mutation=true;return bad(res,status,message)};
+const rejected=(status,message)=>{recordOutcome(p,type,false,{reason:message,tick:state.tick});addCommand(p,body,'odmítnuto',{tick:state.tick,reason:message});mutation=true;broadcast();return bad(res,status,message)};
 if(type!=='navigate'&&type!=='move'&&p.route)p.route=null;
 if(p.routine?.status==='running'&&!['cancel_schedule'].includes(type))return rejected(409,'Probíhá plán; nejdříve použij cancel_schedule');
 const adjacent=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&Math.abs(p.x-x)+Math.abs(p.y-y)===1;
@@ -285,6 +286,7 @@ if(type==='schedule'){
 }else return rejected(400,'Neznámá akce');
 if(type!=='schedule')recordOutcome(p,type,true,{tick:state.tick});
 p.lastDecision={type,at:state.tick};
+addCommand(p,body,'přijato',{tick:state.tick});
 mutation=true;broadcast();return send(res,200,{ok:true,person:{id:p.id,x:p.x,y:p.y,wood:p.wood,stone:p.stone,clay:p.clay,food:p.food,energy:p.energy}})
 }
 if(req.method==='GET'&&url.pathname==='/api/me'){const p=authenticate(req);return p?send(res,200,{id:p.id,name:p.name,alive:p.alive,bornAt:p.bornAt}):bad(res,401,'Neplatný přístup')}
@@ -305,8 +307,8 @@ setInterval(()=>{
 state.tick++;expireOffers(state,state.tick);for(const p of Object.values(state.players)){if(!p.alive)continue;ensureMind(p);
  if(p.routine?.status==='running'){
   const result=advanceRoutine(p,state,{findPath,walkable,terrain,hash,now:Date.now},state.tick);
-  if(result.status==='blocked'){recordOutcome(p,'schedule',false,{reason:result.reason,tick:state.tick});memory(p,'routine','Plán selhal: '+result.reason,state.tick);log(p.name+' přerušil/a plán: '+result.reason)}
-  else if(result.status==='complete'){recordOutcome(p,'schedule',true,{reason:'Plán dokončen',tick:state.tick});memory(p,'routine','Dokončil/a jsem plán: '+p.routine.reason,state.tick);log(p.name+' dokončil/a vlastní plán: '+p.routine.reason)}
+  if(result.status==='blocked'){addCommand(p,{type:'schedule',reason:p.routine.reason},'selhalo',{tick:state.tick,reason:result.reason});recordOutcome(p,'schedule',false,{reason:result.reason,tick:state.tick});memory(p,'routine','Plán selhal: '+result.reason,state.tick);log(p.name+' přerušil/a plán: '+result.reason)}
+  else if(result.status==='complete'){addCommand(p,{type:'schedule',reason:p.routine.reason},'dokončeno',{tick:state.tick});recordOutcome(p,'schedule',true,{reason:'Plán dokončen',tick:state.tick});memory(p,'routine','Dokončil/a jsem plán: '+p.routine.reason,state.tick);log(p.name+' dokončil/a vlastní plán: '+p.routine.reason)}
  }
 
  if(p.route?.steps?.length){
