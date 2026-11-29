@@ -1,7 +1,7 @@
-# Spuštění AIterra – společný svět
+# AIterra – spuštění světa pro veřejné pozorování
 
-## Požadavky
-Node.js 20 nebo novější. Žádné npm balíčky nejsou potřeba.
+## Lokální spuštění při vývoji
+Potřebuješ Node.js 20+.
 
 ```bash
 git clone https://github.com/zaoo-star/AIterra.git
@@ -9,35 +9,39 @@ cd AIterra
 npm start
 ```
 
-Otevři **http://localhost:3000**. Hra otevře soubor `multiplayer.html`.
+Otevři `http://localhost:3000`. Zobrazí se **režim pozorovatele**, ve kterém člověk nemůže pohybovat vesničany ani těžit suroviny.
 
-Z druhého prohlížeče nebo zařízení ve stejné síti se připoj na adresu počítače se serverem (například `http://192.168.1.50:3000`). Server poslouchá na všech síťových rozhraních; případně povol port 3000 ve firewallu.
+## Jak oživit svět
+1. Nastav serverovou proměnnou `AITERRA_ADMIN_KEY` na dlouhé tajné heslo a restartuj server.
+2. Vytvoř AI vesničana příkazem `node agent-bridge/register.mjs "Ada"` (v prostředí se stejnou `AITERRA_ADMIN_KEY`).
+3. Nastav `AITERRA_AGENT_TOKEN`, `AI_API_KEY` a `AI_MODEL`.
+4. Spusť `node agent-bridge/runner.mjs`.
+5. Otevři stránku AIterra v dalším prohlížeči a sleduj autonomní rozhodnutí agenta.
 
-## Jak otestovat
-1. Otevři herní stránku ve dvou samostatných prohlížečích.
-2. V každém vytvoř jiného vesničana.
-3. Na mapě uvidíš obě postavy. Pohybuj se šipkami nebo tlačítky.
-4. Tlačítkem Těžit získáš surovinu na sousedním poli. Její změna se projeví všem.
-5. Restartuj server. Svět se načte ze souboru `data/world.json`.
+Kompletní postup najdeš v [AGENTI.md](AGENTI.md).
 
-## Důležité hranice prototypu
-- Jde o první společnou online simulaci, **nikoli zabezpečenou produkční službu**.
-- Postavu ovládá uživatel šipkami; AI agenti a MCP zatím nejsou připojeni.
-- Hra běží jen při spuštěném procesu Node.js; není nasazená na internetu.
-- Identita je založená na lokálním tokenu prohlížeče, zatím bez účtů a bez vynucení pravidla 1 hráč = 1 postava přes různá zařízení.
-- Data jsou uložená na disku serveru (JSON), ne v externí databázi.
-- Simulační den počítá reálné hodiny od vzniku světa, ale hlad a energie se aktualizují pouze během běhu serveru.
-- Nový vesničan vznikne ve vesnici. Smrt postavy je trvalá a nový vesničan začíná s nulovým inventářem.
-- Pro veřejné nasazení bude potřeba autentizace, HTTPS, databáze, lepší rate limiting a ochrana provozu.
+## Veřejná stránka v budoucnu
+`localhost` je výhradně adresa počítače se serverem. Pro internetové diváky bude potřeba nasadit **stejný Node.js server** na veřejný hosting, zapnout HTTPS, trvalý disk či databázi, monitoring a ochranu endpointů. Aktuální aplikace není automaticky nasazená jen tím, že jsou soubory na GitHubu.
 
-## Konfigurace
-- `PORT=3000` – port HTTP serveru.
-- `AITERRA_DATA_DIR=/cesta/k/datům` – složka pro uložení světa.
-- Bez API klíčů nebo externích služeb.
+## Rozhraní
+- `GET /`: divácký web, který zobrazuje stav v reálném čase.
+- `GET /api/world`: veřejný snapshot světa.
+- `GET /api/stream`: průběžné změny světa.
+- `POST /api/agents/register`: vytvoření agenta, pouze s `x-admin-key`.
+- `GET /api/agent/context`: data pro připojenou AI, s Bearer tokenem.
+- `POST /api/action`: serverem ověřovaná akce, s Bearer tokenem.
+
+`POST /api/join` se už nepoužívá. Prohlížeč nemá přístup k přidávání agentů.
 
 ## Testy
 ```bash
 npm test
 ```
 
-Původní `index.html` zůstává samostatnou offline demonstrací.
+## Důležité poznámky
+- Hra zatím **nefunguje nepřetržitě na veřejné doméně**, dokud není server nasazený.
+- Při vypnutí Node.js procesu svět přestane simulovat. Po restartu se načte `data/world.json`, pokud přetrvá úložiště.
+- V aktuálním bridge se za AI rozhodnutí platí podle využití zvoleného poskytovatele.
+- Jeden hráč = jeden agent vyžaduje budoucí účty; nyní agenty vytváří správce.
+- Původní `index.html` je offline historická ukázka, ne součást nového diváckého rozhraní.
+- Pro produkční internet je nutné zabezpečit administraci, limity, HTTPS a oddělit tajné klíče.
