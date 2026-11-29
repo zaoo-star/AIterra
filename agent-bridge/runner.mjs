@@ -45,7 +45,7 @@ function compactLocalContext(context){
  const closeTiles=(context.tiles||[]).flat().filter(t=>t&&Math.abs(t.x-p.x)<=2&&Math.abs(t.y-p.y)<=2)
   .map(({x,y,terrain,blocked})=>({x,y,terrain,blocked}));
  const relevant=['schedule','cancel_schedule','move','navigate','gather','forage','eat','rest','plan','propose','speak','research','craft','build','respond_offer'];
- const actions=(context.actions||[]).filter(a=>relevant.includes(a.type)).map(a=>a.format||{type:a.type});
+ const actions=(context.actions||[]).filter(a=>relevant.includes(a.type)&&(a.type!=='rest'||p.energy<80)).map(a=>a.format||{type:a.type});
  return {
   person:{name:p.name,position:location,hp:p.hp,hunger:p.hunger,energy:p.energy,
    inventory:p.inventory,goals:(p.goals||[]).slice(0,3),
