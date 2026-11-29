@@ -214,7 +214,7 @@ if(type==='schedule'){
  state.buildings.push({id:crypto.randomUUID(),x,y,w,h,kind:name,builder:p.name,purpose,reason:body.reason.trim(),materials:Object.entries(price).map(([k,n])=>n+' '+k).join(', '),createdAt:Date.now(),visits:0,condition:100});
  p.energy=Math.max(0,p.energy-10);p.action='Postavil/a '+name;memory(p,'build','Postavil/a jsem '+name+': '+body.reason,state.tick);log(p.name+' postavil/a '+name+' – '+body.reason.trim().slice(0,90));
 }else return rejected(400,'Neznámá akce');
-recordOutcome(p,type,true,{tick:state.tick});
+if(type!=='schedule')recordOutcome(p,type,true,{tick:state.tick});
 p.lastDecision={type,at:state.tick};
 mutation=true;broadcast();return send(res,200,{ok:true,person:{id:p.id,x:p.x,y:p.y,wood:p.wood,stone:p.stone,clay:p.clay,food:p.food,energy:p.energy}})
 }
