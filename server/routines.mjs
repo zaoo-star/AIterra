@@ -1,3 +1,4 @@
+import { gatherBonus } from './artifacts.mjs';
 // Agent chooses the complete routine. Server validates and executes only bounded mechanical steps.
 // No hidden goal selection and no LLM calls happen here.
 const MAX_STEPS=12, MAX_STEPS_RUNNING=60;
@@ -70,7 +71,7 @@ export function advanceRoutine(p,state,env,tick){
  if(step.type==='gather'){
   const t=env.terrain(step.x,step.y);
   if(!['tree','stone','clay'].includes(t))return fail('Materiál na místě není');
-  state.patches[step.x+','+step.y]='grass';p[t==='tree'?'wood':t==='stone'?'stone':'clay']++;p.energy=Math.max(0,p.energy-.8);
+  state.patches[step.x+','+step.y]='grass';p[t==='tree'?'wood':t==='stone'?'stone':'clay']+=1+gatherBonus(p);p.energy=Math.max(0,p.energy-.8);
   return finishStep('Vytěženo '+t);
  }
  if(step.type==='forage'){
