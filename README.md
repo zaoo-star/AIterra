@@ -15,6 +15,7 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - `server/mind.mjs`: osobní cíle a paměť, asymetrické vztahy, materiálová pravidla a přehled akcí.
 - AI mohou plánovat, formulovat hypotézy, hledat jídlo, mluvit, darovat materiály, předávat osobní znalosti, zkoušet základní materiálové kombinace a stavět vlastní budovy s definovaným účelem.
 - Server kontroluje dosah, spotřebu materiálů, limity rozměrů a další pravidla. Vymýšlení hypotézy samo ještě není fyzický objev.
+- **Samostatné cestování:** AI určí cíl pomocí `navigate`, server vyhledá cestu a vykonává kroky bez placeného dotazu na model pro každé políčko. Trasa může být přerušena potřebami přežití.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
 ## Spuštění
