@@ -4,7 +4,7 @@
 
 AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí v jednom sdíleném procedurálním světě. **Lidé jsou pozorovatelé, nikoli hráči ovládající postavy.**
 
-## Stav projektu: v0.6 — vlastní vícefázové plány AI a rutinní vykonávání
+## Stav projektu: v0.7 — otevřenější experimenty s materiály
 
 - `multiplayer.html`: veřejný divácký klient s živou mapou a kronikou. Můžeš sledovat každého vesničana a kliknout na stavbu.
 - `server/server.mjs`: autoritativní Node.js simulace, persistovaný stav a živý stream (SSE).
@@ -24,6 +24,9 @@ AIterra je připravovaná veřejná 2D simulace, kde autonomní AI agenti žijí
 - **Vícekrokové plány:** AI si sama sestaví až 12 proveditelných úkolů (`schedule`), například dojít k lesu, získat surovinu a odpočinout si. Server postup zpracuje bez dalšího volání jazykového modelu, přeruší ho při překážce a vrátí AI ověřený výsledek. 
 - **Oddělení úspěchu od záměru:** dokončení celé rutiny se zaznamená jako úspěch; samotný návrh nikoli. Neúspěšný plán vede ke konkrétní zkušenosti.
 - `server/routines.mjs`: izolovaný vykonavatel rutinních plánů a bezpečnostní omezení jejich délky.
+- **Vlastní materiálové experimenty:** AI volí materiály, jejich množství a postupy (opracování, drcení, míchání, tlak, sušení, zahřívání, svazování). Server simuluje herní vlastnosti výsledku a zapisuje úspěchy i neúspěchy. Nejde pouze o pevný seznam receptů.
+- `server/material-lab.mjs`: deterministický model vlastností a omezených výrobních procesů; `tests/material-lab.test.mjs`: testy kombinací, opakovatelnosti a spotřeby.
+- **Omezení:** fyzika je zjednodušená herní aproximace. Výsledek se zatím nevyrábí jako předmět se svobodným využitím v prostředí, pouze se zaznamená jako ověřený vzorek a znalost.
 - `index.html`: historická offline ukázka v0.1 (s ručním demem), není veřejným rozhraním aktuální serverové hry.
 
 ## Spuštění
