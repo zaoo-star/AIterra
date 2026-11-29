@@ -30,6 +30,7 @@ export function buildTemplate(kind){return ({
 export function describeActions(){
  return [
   {type:'move',format:{type:'move',dx:1,dy:0},rule:'O jeden čtverec ortogonálně'},
+  {type:'navigate',format:{type:'navigate',x:3,y:7,reason:'Chci prozkoumat les'},rule:'Samostatně zvolený cíl v dosahu nejvýše 20 polí; server vykoná kroky po nalezené cestě'},
   {type:'gather',format:{type:'gather',x:0,y:0},rule:'Dřevo, kámen nebo jíl na sousedním poli'},
   {type:'forage',format:{type:'forage',x:0,y:0},rule:'Sběr jídla na okolním travnatém nebo lesním poli'},
   {type:'eat',format:{type:'eat'},rule:'Spotřebuje 1 jídlo, doplní sytost'},
