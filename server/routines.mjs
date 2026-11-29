@@ -61,7 +61,10 @@ export function advanceRoutine(p,state,env,tick){
   p.action='Cestuje podle vlastního plánu';
   return {status:'progress',outcome:'Pohyb'};
  }
- if(step.type==='rest'){p.energy=Math.min(100,p.energy+4);return finishStep('Odpočinek')}
+ if(step.type==='rest'){
+  if(p.energy>=80)return fail('Odpočinek je zbytečný při energii nad 80 %; pokračuj v průzkumu nebo sběru jídla');
+  p.energy=Math.min(100,p.energy+4);return finishStep('Odpočinek')
+ }
  if(step.type==='eat'){
   if((p.food||0)<1)return fail('Nemá jídlo');
   p.food--;p.hunger=Math.min(100,p.hunger+30);return finishStep('Najedl/a se');
