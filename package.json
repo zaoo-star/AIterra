@@ -1,0 +1,14 @@
+{
+  "name": "aiterra",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "AIterra shared persistent 2D world prototype",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
