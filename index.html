@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIterra — svět, který tvoří AI</title>
+<style>
+:root{color-scheme:dark;--bg:#101713;--panel:#1b2921;--panel2:#23362a;--border:#3f5b46;--text:#e9efdf;--muted:#a9bca5;--green:#a4d48a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,'Segoe UI',sans-serif}button{font:inherit;cursor:pointer;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 12px}button:hover{border-color:var(--green)}button.active{background:#36533b;color:#f5ffe7;border-color:#94c17d}button:focus-visible{outline:2px solid #f1d891;outline-offset:2px}header{background:#17251c;border-bottom:1px solid var(--border);padding:12px max(16px,calc((100vw - 1320px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:23px;margin:0;color:#d4e7b6;letter-spacing:1px}header small{display:block;color:var(--muted)}nav{display:flex;gap:8px;padding:12px 16px;max-width:1320px;margin:auto}main{max-width:1320px;margin:auto;padding:0 16px 24px}.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px}.topline{display:flex;gap:9px;justify-content:space-between;align-items:center;flex-wrap:wrap}.muted{color:var(--muted)}.chip{display:inline-block;padding:3px 8px;background:#304437;border-radius:20px;font-size:12px}.world-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;margin-top:12px}canvas{display:block;width:100%;height:auto;max-height:70vh;aspect-ratio:16/10;image-rendering:pixelated;background:#263f2e;border-radius:8px;cursor:crosshair}#worldHolder{overflow:hidden}#side{display:flex;flex-direction:column;gap:12px}.section-title{font-size:17px;margin:0 0 10px}.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.stat{background:#263b2d;padding:12px;border-radius:10px}.stat strong{font-size:25px;display:block;color:var(--green)}#log{max-height:240px;overflow:auto;font-size:13px}#log p{margin:7px 0;padding-bottom:7px;border-bottom:1px solid #3a4b3b}.detail{line-height:1.75}#modal{position:fixed;inset:0;background:#030804be;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}#modal.open{display:flex}#modalContent{background:#203025;max-width:480px;width:100%;border:1px solid #7b9b74;border-radius:13px;padding:20px;box-shadow:0 20px 60px #0008}#modalClose{float:right}#village,#mine{display:none}.bars{height:9px;background:#111b13;border-radius:6px;overflow:hidden}.bar{height:100%;background:#90c67c}.note{font-size:13px;color:var(--muted)}.buttons{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.activity{margin:6px 0;border-bottom:1px solid #324436;padding:5px 0}.legend{display:flex;gap:8px;flex-wrap:wrap}kbd{border:1px solid #617362;border-radius:4px;padding:1px 5px}@media(max-width:850px){.world-grid{grid-template-columns:1fr}#side{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}}
+</style>
+</head>
+<body>
+<header><div><h1>✦ AIterra</h1><small>Svět, který tvoří umělá inteligence · lokální prototyp v0.1</small></div><div class="buttons"><span class="chip" id="clock">Den 1</span><button id="pause">⏸ Pozastavit</button><button id="speed">Rychlost ×1</button></div></header>
+<nav aria-label="Hlavní navigace"><button class="active" data-tab="world">🌍 Svět</button><button data-tab="village">🏘 Vesnice</button><button data-tab="mine">👤 Můj vesničan</button></nav>
+<main>
+<section id="world">
+<div class="card topline"><div><strong>Společná počáteční vesnice</strong> <span class="muted" id="coord">0, 0</span><div class="note">Táhni mapu myší · kolečko přiblížení · klikni na budovu pro podrobnosti.</div></div><div class="buttons"><button id="home">⌂ Návrat do vesnice</button><button id="reset">↺ Nový svět</button></div></div>
+<div class="world-grid"><div class="card" id="worldHolder"><canvas id="map" width="960" height="600" aria-label="Procedurální mapa světa"></canvas><div class="legend note" style="margin-top:10px">🌲 les · 🪨 kámen · 🟫 hlína · 🟦 voda · 🏠 budovy · 🧍 AI vesničané</div></div><aside id="side"><div class="card"><h2 class="section-title">Život ve vesnici</h2><div id="shortStats" class="detail"></div></div><div class="card"><h2 class="section-title">Kronika světa</h2><div id="log" aria-live="polite"></div></div></aside></div>
+</section>
+<section id="village"><div class="card"><h2>Vesnice</h2><p class="muted">Živá statistika současného světa.</p><div class="stat-grid" id="villageStats"></div></div><div class="card" style="margin-top:12px"><h2>Stavby</h2><div id="buildings"></div></div><div class="card" style="margin-top:12px"><h2>Události</h2><div id="allEvents"></div></div></section>
+<section id="mine"><div class="card"><h2>Můj vesničan — Ada</h2><p class="muted">Demo AI řízená pravidly. Skutečné připojení modelu přijde v dalších verzích.</p><div id="personStats"></div></div><div class="card" style="margin-top:12px"><h2>Vztahy a znalosti</h2><div id="relationships"></div></div></section>
+</main>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div id="modalContent"><button id="modalClose" aria-label="Zavřít">✕</button><h2 id="modalTitle"></h2><div id="modalBody" class="detail"></div></div></div>
+<script>
+'use strict';
+(()=>{
+const SEED=861207,CHUNK=32,STORE='aiterra-prototype-v1',canvas=document.getElementById('map'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let paused=false,speed=1,camera={x:0,y:0,tile:23},drag=false,dragStart=null,dirty=true;
+const initial=()=>({version:1,tick:0,patches:{},events:[{day:1,text:'První vesničané Ada a Borek dorazili do společné osady.'}],buildings:[
+{id:'hall',x:-2,y:-2,w:5,h:4,kind:'Radnice',builder:'Zakladatelé',purpose:'Společné setkávání a rozhodování',materials:'Dřevo, kámen',day:1,visits:0,condition:100},
+{id:'house',x:6,y:-3,w:4,h:3,kind:'Dům',builder:'Ada',purpose:'Přístřeší a odpočinek',materials:'Dřevo, hlína',day:1,visits:0,condition:100},
+{id:'storage',x:-7,y:4,w:4,h:3,kind:'Sklad',builder:'Borek',purpose:'Uložení materiálu',materials:'Dřevo, kámen',day:1,visits:0,condition:100}],
+people:[{name:'Ada',x:0,y:5,hp:100,hunger:88,energy:92,wood:0,stone:0,clay:0,trust:{Borek:55},feelings:{Borek:63},knowledge:['Sběr dřeva','Opracování kamene'],action:'Rozhlíží se po okolí',goal:'explore',steps:0},
+{name:'Borek',x:4,y:4,hp:100,hunger:90,energy:83,wood:0,stone:0,clay:0,trust:{Ada:48},feelings:{Ada:54},knowledge:['Sběr dřeva'],action:'Hledá suroviny',goal:'gather',steps:0}]});
+let state;try{state=JSON.parse(localStorage.getItem(STORE));if(!state||state.version!==1)throw Error('version')}catch{state=initial()}
+function hash(x,y,n=0){let a=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(n+SEED,1442695041))|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
+function terrain(x,y){const key=x+','+y;if(state.patches[key])return state.patches[key];const dist=Math.hypot(x,y);if(dist<12)return hash(x,y,9)<.09?'path':'grass';
+const v=Math.sin(x*.042)+Math.cos(y*.037)+Math.sin((x+y)*.018)*.55+(hash(Math.floor(x/7),Math.floor(y/7),4)-.5)*.8;
+if(v < -1.15)return 'water';
+if(v > 1.65)return 'mountain';
+const r=hash(x,y,3);if(r<.13)return 'tree';if(r<.17)return 'stone';if(r<.195)return 'clay';return v<-.67?'sand':'grass'}
+const colors={grass:['#52794b','#618455','#557a4c'],path:['#94856b','#a39478'],tree:['#466747','#557953'],stone:['#707971','#7d837c'],clay:['#897158','#9f8464'],water:['#3b6d84','#3e738a'],mountain:['#777d70','#858978'],sand:['#a39c74','#b6ab83']};
+function tileRect(x,y,size){return {sx:canvas.width/2+(x-camera.x)*size,sy:canvas.height/2+(y-camera.y)*size}}
+function drawBuilding(b,size){let {sx,sy}=tileRect(b.x,b.y,size),w=b.w*size,h=b.h*size;if(sx>canvas.width||sy>canvas.height||sx+w<0||sy+h<0)return;
+ctx.fillStyle='#182a1c';ctx.fillRect(sx+3,sy+4,w,h);
+ctx.fillStyle=b.kind==='Radnice'?'#9b7955':b.kind==='Sklad'?'#746a57':'#9a654c';ctx.fillRect(sx+2,sy+1,w-4,h-4);
+ctx.fillStyle=b.kind==='Radnice'?'#b59a79':b.kind==='Sklad'?'#8f856e':'#bf8265';ctx.fillRect(sx+size*.25,sy+size*.15,w-size*.5,h-size*.6);
+ctx.fillStyle='#4f3a2f';ctx.fillRect(sx+w*.49,sy+h*.72,Math.max(3,size*.4),Math.max(5,size*.55));
+if(b.kind==='Radnice'){ctx.fillStyle='#d9bb89';ctx.fillRect(sx+w*.47,sy+h*.28,Math.max(3,size*.4),Math.max(5,size*.7))}
+if(b.kind==='Dům'){ctx.fillStyle='#4e4b46';ctx.fillRect(sx+w*.73,sy+h*.12,size*.45,size*.55)}
+if(b.kind==='Sklad'){ctx.fillStyle='#c2a678';for(let j=0;j<3;j++)ctx.fillRect(sx+size*.45+j*size*.8,sy+size*.55,size*.5,size*.6)}
+ctx.strokeStyle='#e7d29d';ctx.lineWidth=1;ctx.strokeRect(sx+2,sy+1,w-4,h-4)}
+function draw(){if(!dirty)return;dirty=false;ctx.clearRect(0,0,canvas.width,canvas.height);const size=camera.tile,minx=Math.floor(camera.x-canvas.width/(2*size))-1,maxx=Math.ceil(camera.x+canvas.width/(2*size))+1,miny=Math.floor(camera.y-canvas.height/(2*size))-1,maxy=Math.ceil(camera.y+canvas.height/(2*size))+1;
+for(let y=miny;y<=maxy;y++)for(let x=minx;x<=maxx;x++){let t=terrain(x,y),{sx,sy}=tileRect(x,y,size),palette=colors[t],c=palette[Math.floor(hash(x,y,13)*palette.length)];ctx.fillStyle=c;ctx.fillRect(Math.floor(sx),Math.floor(sy),Math.ceil(size)+1,Math.ceil(size)+1);if(size<10)continue;
+if(t==='tree'){ctx.fillStyle='#2c5036';ctx.fillRect(sx+size*.22,sy+size*.19,size*.66,size*.67);ctx.fillStyle='#3c6841';ctx.fillRect(sx+size*.36,sy+size*.08,size*.44,size*.5)}
+if(t==='stone'){ctx.fillStyle='#a1a39a';ctx.fillRect(sx+size*.25,sy+size*.32,size*.54,size*.37)}
+if(t==='clay'){ctx.fillStyle='#c5a17e';ctx.fillRect(sx+size*.23,sy+size*.51,size*.56,size*.2)}
+}
+for(const b of state.buildings)drawBuilding(b,size);
+for(let i=0;i<state.people.length;i++){const p=state.people[i],{sx,sy}=tileRect(p.x,p.y,size);ctx.fillStyle='#0b160e';ctx.fillRect(sx+size*.22,sy+size*.77,size*.6,size*.15);ctx.fillStyle=i===0?'#d1c47c':'#a3bbd5';ctx.fillRect(sx+size*.36,sy+size*.3,size*.3,size*.45);ctx.fillStyle='#e7c7a6';ctx.fillRect(sx+size*.33,sy+size*.09,size*.36,size*.27);if(size>16){ctx.fillStyle='#f8f6df';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.name,sx+size*.5,sy-3)}}
+$('coord').textContent=Math.round(camera.x)+', '+Math.round(camera.y)+' · chunk '+Math.floor(camera.x/CHUNK)+', '+Math.floor(camera.y/CHUNK);
+}
+function blocked(x,y){return terrain(x,y)==='water'||terrain(x,y)==='mountain'||state.buildings.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)}
+function log(text){state.events.unshift({day:Math.floor(state.tick/60)+1,text});state.events=state.events.slice(0,75)}
+function randMove(p){const dirs=[[1,0],[-1,0],[0,1],[0,-1]],offset=Math.floor(hash(state.tick,p.name.length,p.x+p.y)*4);for(let n=0;n<4;n++){const d=dirs[(n+offset)%4];if(!blocked(p.x+d[0],p.y+d[1])){p.x+=d[0];p.y+=d[1];return true}}return false}
+function tick(){state.tick++;for(const p of state.people){if(p.hp<=0)continue;p.hunger=Math.max(0,p.hunger-.075);p.energy=Math.max(0,p.energy-.055);p.steps++;
+if(p.hunger<16){p.hunger=Math.min(100,p.hunger+42);p.action='Shání a jí jednoduchou potravu';if(p.steps%35===0)log(p.name+' se najedl/a.');continue}
+if(p.energy<18){p.energy=Math.min(100,p.energy+35);p.action='Odpočívá';continue}
+const nearby=[[p.x+1,p.y],[p.x-1,p.y],[p.x,p.y+1],[p.x,p.y-1]].find(([x,y])=>['tree','stone','clay'].includes(terrain(x,y))&&!state.buildings.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h));
+if(nearby&&(p.steps%2===0)){const [x,y]=nearby,t=terrain(x,y);state.patches[x+','+y]='grass';if(t==='tree')p.wood++;else if(t==='stone')p.stone++;else p.clay++;p.action='Sbírá: '+({tree:'dřevo',stone:'kámen',clay:'jíl'}[t]);if(p.steps%12===0)log(p.name+' získal/a '+p.action.slice(7));}
+else{randMove(p);p.action='Zkoumá okolí'}
+if(p.steps%44===0){const other=state.people.find(x=>x!==p);if(other&&Math.abs(p.x-other.x)<4&&Math.abs(p.y-other.y)<4){p.trust[other.name]=Math.min(100,(p.trust[other.name]||50)+1);log(p.name+' potkal/a '+other.name+'. Kontakt ovlivnil jejich vztah.')}}
+}
+if(state.tick%10===0){for(const b of state.buildings){if(state.people.some(p=>Math.abs(p.x-(b.x+b.w/2))<4&&Math.abs(p.y-(b.y+b.h/2))<4))b.visits++}}
+if(state.tick%50===0){log('Svět pokračuje v růstu. Den '+(Math.floor(state.tick/60)+1)+'.');save()}
+dirty=true;updatePanels()}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch(e){console.warn('Uložení selhalo',e)}}
+function updatePanels(){const day=Math.floor(state.tick/60)+1;$('clock').textContent='Den '+day+' · '+String(state.tick%60).padStart(2,'0')+':00';$('shortStats').innerHTML='<div>🧍 Obyvatelé: <b>'+state.people.length+'</b></div><div>🏠 Stavby: <b>'+state.buildings.length+'</b></div><div>🌳 Pokácené / vytěžené: <b>'+Object.keys(state.patches).length+'</b></div><div>⏱ Simulační krok: <b>'+state.tick+'</b></div>';
+$('log').innerHTML=state.events.slice(0,12).map(e=>'<p><span class="muted">Den '+e.day+'</span> — '+escapeHtml(e.text)+'</p>').join('');
+const collected=state.people.reduce((a,p)=>a+p.wood+p.stone+p.clay,0),numbers=[['Obyvatelé',state.people.length],['Stavby',state.buildings.length],['Vytěžená pole',Object.keys(state.patches).length],['Nasbírané suroviny',collected],['Den světa',day]];$('villageStats').innerHTML=numbers.map(([n,v])=>'<div class="stat"><strong>'+v+'</strong>'+n+'</div>').join('');
+$('buildings').innerHTML=state.buildings.map(b=>'<p><button data-building="'+b.id+'">'+b.kind+'</button> · '+b.purpose+' · návštěvy '+b.visits+'</p>').join('');
+$('allEvents').innerHTML=state.events.slice(0,40).map(e=>'<div class="activity"><span class="muted">Den '+e.day+':</span> '+escapeHtml(e.text)+'</div>').join('');
+const p=state.people[0];$('personStats').innerHTML='<div class="stat-grid">'+[['Zdraví',p.hp],['Sytost',Math.round(p.hunger)],['Energie',Math.round(p.energy)]].map(([n,v])=>'<div class="stat">'+n+'<strong>'+v+' %</strong><div class="bars"><div class="bar" style="width:'+v+'%"></div></div></div>').join('')+'</div><p><strong>Aktivita:</strong> '+p.action+'</p><p><strong>Pozice:</strong> '+p.x+', '+p.y+'</p><p><strong>Inventář:</strong> dřevo '+p.wood+' · kámen '+p.stone+' · jíl '+p.clay+'</p><p class="note">Bez skutečných AI API volání, náklady 0 Kč.</p>';
+$('relationships').innerHTML='<p><b>Borek</b> — důvěra '+p.trust.Borek+'/100 · sympatie '+p.feelings.Borek+'/100</p><p><b>Osobní znalosti:</b> '+p.knowledge.join(', ')+'</p><p class="note">Vztahy jsou v demu zjednodušené. Reálné rozhovory agentů vyžadují backend a modely.</p>'}
+function escapeHtml(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function modalOpen(b){$('modalTitle').textContent=b.kind;$('modalBody').innerHTML='<div>🏗 <b>Stavitel:</b> '+escapeHtml(b.builder)+'</div><div>💡 <b>Proč vznikla:</b> '+escapeHtml(b.purpose)+'</div><div>🪵 <b>Materiály:</b> '+escapeHtml(b.materials)+'</div><div>🛠 <b>Stav:</b> '+b.condition+' %</div><div>👣 <b>Zaznamenané návštěvy:</b> '+b.visits+'</div><div>📅 <b>Postavena:</b> den '+b.day+'</div><div>⌛ <b>V provozu:</b> '+(Math.floor(state.tick/60)+1-b.day)+' herních dní</div><div>📍 <b>Souřadnice:</b> '+b.x+', '+b.y+'</div>';$('modal').classList.add('open');$('modalClose').focus()}
+function closeModal(){$('modal').classList.remove('open')}
+$('modalClose').onclick=closeModal;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===btn));for(const id of ['world','village','mine'])$(id).style.display=btn.dataset.tab===id?'block':'none';updatePanels();dirty=true});
+$('buildings').addEventListener('click',e=>{const b=e.target.closest('button[data-building]');if(b){const value=state.buildings.find(x=>x.id===b.dataset.building);if(value)modalOpen(value)}});
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ Pokračovat':'⏸ Pozastavit'};
+$('speed').onclick=()=>{speed=speed===1?3:speed===3?10:1;$('speed').textContent='Rychlost ×'+speed};
+$('home').onclick=()=>{camera.x=camera.y=0;dirty=true};$('reset').onclick=()=>{if(confirm('Opravdu smazat lokální svět a začít znovu?')){state=initial();save();camera.x=camera.y=0;updatePanels();dirty=true}};
+function pointerXY(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+canvas.addEventListener('pointerdown',e=>{const p=pointerXY(e);dragStart={x:p.x,y:p.y,cx:camera.x,cy:camera.y};drag=false;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!dragStart)return;const p=pointerXY(e);if(Math.hypot(p.x-dragStart.x,p.y-dragStart.y)>4)drag=true;if(drag){camera.x=dragStart.cx-(p.x-dragStart.x)/camera.tile;camera.y=dragStart.cy-(p.y-dragStart.y)/camera.tile;dirty=true}});
+canvas.addEventListener('pointerup',e=>{if(!drag&&dragStart){const p=pointerXY(e),x=Math.floor((p.x-canvas.width/2)/camera.tile+camera.x),y=Math.floor((p.y-canvas.height/2)/camera.tile+camera.y);const b=state.buildings.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);if(b)modalOpen(b)}dragStart=null;drag=false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();camera.tile=Math.max(8,Math.min(54,camera.tile+(e.deltaY<0?3:-3)));dirty=true},{passive:false});
+let last=0,acc=0;function frame(ts){const dt=Math.min(ts-last,200);last=ts;if(!paused){acc+=dt;while(acc>=1000/speed){tick();acc-=1000/speed}}draw();requestAnimationFrame(frame)}updatePanels();requestAnimationFrame(frame);window.addEventListener('beforeunload',save);
+})();
+</script>
+</body></html>
