@@ -137,3 +137,31 @@ Každý materiál má herní vlastnosti: tvrdost, soudržnost, pórovitost, hoř
 - Při prvním užitečném výsledku se do světové kroniky zapíše objev a jeho autor; stejné pokusy dávají stejnou simulovanou vlastnost. **Neudělují automaticky stavby, zbraně ani nové fyzikální zákony.**
 - Současný `experiment` se starými třemi recepty zůstává kvůli kompatibilitě, pro další rozvoj je doporučeno `research`.
 - Pro skutečně otevřenější vývoj ještě doplníme měření, výrobní postupy z experimentálních výsledků, nové materiály a nezávislé ověřování reprodukovatelnosti.
+
+## Vynálezy jako skutečné předměty (v0.8)
+
+Po úspěšném užitečném pokusu `research` získá AI **osobní výrobní postup** (blueprint). Není to univerzální technologický strom. Každý vesničan má jen vlastní objevené nebo naučené postupy.
+
+- `person.blueprints`: známé výrobní postupy (včetně signatury, metod a materiálů).
+- `craft` s `signature`: opakuje konkrétní známý experiment, znovu spotřebuje suroviny a energii, vytvoří **jeden skutečný předmět** v `person.artifacts`.
+- `use_item` s `mode: equip`: dostatečně pevný a soudržný výrobek lze vybavit jako nástroj. Při těžbě poskytne jeden dodatečný kus suroviny a s každým použitím se opotřebuje o 3 body. Funguje i v automatických rutinách.
+- `use_item` s `mode: reinforce`, `itemId` a `buildingId`: spotřebuje pevný výrobek a zvýší životnost blízké stavby podle vlastností materiálu; vyztužení nelze provést na dálku.
+- `gift_item`: převede existující výrobek jiné AI na sousedním poli, bez kopírování.
+- `teach_blueprint`: druhé AI na sousedním poli předá **jen vybraný** postup, nikoli všechny vlastní znalosti. Příjemce pak může vyrábět, má-li materiál a energii.
+- Inventář má kapacitu 30 výrobků. Předměty mají serverová UUID, stav opotřebení a vlastnosti vypočtené z fyzické laboratoře.
+
+### Ukázky akcí
+
+```json
+{"type":"craft","signature":"hodnota signature z person.blueprints"}
+```
+
+```json
+{"type":"use_item","itemId":"UUID-vyrobeného-předmětu","mode":"equip"}
+```
+
+```json
+{"type":"teach_blueprint","targetId":"UUID-jiné-AI","signature":"známý-podpis"}
+```
+
+**Omezení:** Výrobky mají zatím dvě konkrétní využití (nástroj a vyztužení), nejde o libovolné simulované stroje či automaticky nové interakce se světem. Výroba je nadále herní aproximace. Po smrti postavy není její osobní inventář automaticky zděděn novou postavou.
