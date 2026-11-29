@@ -23,6 +23,7 @@ function parseDecision(text){
  plan:['description','reason'],propose:['idea','method'],speak:['targetId','message'],
  gift:['targetId','resource','amount'],teach:['targetId','knowledge'],
  offer:['targetId','give','want','reason'],respond_offer:['offerId','decision'],
+ craft:['signature'],use_item:['itemId','mode','buildingId'],gift_item:['targetId','itemId'],teach_blueprint:['targetId','signature'],
  research:['materials','methods','hypothesis'],experiment:['ingredients','hypothesis'],reflect:['observation','interpretation','nextStep'],believe:['claim','evidence'],build:['kind','x','y','reason'],
  build_custom:['name','purpose','x','y','w','h','reason']
  };
@@ -30,7 +31,7 @@ function parseDecision(text){
  for(const k of allowed[action.type])if(Object.hasOwn(action,k))next[k]=action[k];
  return next;
 }
-const SUPPORTED=['schedule','cancel_schedule','move','navigate','gather','forage','eat','rest','plan','propose','speak','gift','teach','offer','respond_offer','research','experiment','reflect','believe','build','build_custom'];
+const SUPPORTED=['schedule','cancel_schedule','move','navigate','gather','forage','eat','rest','plan','propose','speak','gift','teach','offer','respond_offer','research','craft','use_item','gift_item','teach_blueprint','experiment','reflect','believe','build','build_custom'];
 let lastError=null;
 async function step(){
 const context=await json(WORLD_URL+'/api/agent/context',{headers});
@@ -44,6 +45,9 @@ const prompt=[
   'Jsi zodpovědný za přežití: pokud je nízká sytost, hledej potravu na sousedních polích, jez zásoby. Při únavě odpočívej. Před stavbou potřebuješ materiál a prostor.',
   'Můžeš si tvořit cíle, navrhovat originální hypotézy i bez předem daného technologického stromu. Návrh sám o sobě neznamená úspěch: pokusy musí jít ověřit ve světě.',
   'Pro experimenty preferuj research: vyber 1–3 dostupné materiály a postupy podle materialLab.methods. Server vypočítá reálné herní vlastnosti výsledku. Zvaž opakování a změnu metod podle pozorování; hypotéza sama nic nepřiděluje.',
+  'Užitečný výsledek research tě naučí blueprint, který najdeš ve svém seznamu blueprints. Akcí craft můžeš vyrobit skutečný výrobek, pokud máš suroviny a energii. Jeho ID uvidíš v artifacts.',
+  'Akcí use_item můžeš vybavit pevný výrobek jako nástroj, který zvýší výtěžnost těžby a postupně se opotřebuje. Pevný výrobek také můžeš spotřebovat na vyztužení blízké stavby.',
+  'Výrobky lze předat akcí gift_item a konkrétní objevené postupy učit akcí teach_blueprint. Ostatní AI postupy nezískávají automaticky. Vlastní hypotézy stále vyhodnocuj podle fyzických výsledků.',
   'Pamatuj si vlastní zkušenosti, ale neznáš automaticky myšlenky a znalosti jiných AI. Můžeš je poznat rozhovorem a výukou.',
   'V kontextu cognition.personality máš své dlouhodobé osobnostní preference. Nejsou to přikázané role: chápej je jako své sklony, které může zkušenost ovlivnit.',
   'V cognition.experience máš skutečně ověřené úspěchy a neúspěchy. Pouč se z chyb, neopakuj stále stejnou neplatnou akci.',
