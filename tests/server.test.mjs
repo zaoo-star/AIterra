@@ -32,6 +32,11 @@ assert.equal(after.person.goals[0].description,'Chci postavit chatu');
 assert.ok(after.person.memories.some(m=>m.type==='goal'));
 assert.ok(after.actions.some(a=>a.type==='build_custom'));
 assert.ok(after.actions.some(a=>a.type==='speak'));
+await new Promise(r=>setTimeout(r,900));
+r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'schedule',reason:'Prověřím odpočinek',steps:[{type:'rest'},{type:'rest'}]})});assert.equal(r.status,200);
+r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const scheduled=await r.json();assert.equal(scheduled.person.activeRoutine.remaining,2);
+await new Promise(r=>setTimeout(r,2300));
+r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const running=await r.json();assert.ok(running.person.activeRoutine===null||running.person.activeRoutine.remaining<2);
 assert.ok(fs.existsSync(path.join(dir,'world.json')));
 const html=await (await fetch(base+'/')).text();assert.equal(html.includes('AIterra'),true);assert.equal(html.includes('data-move='),false);assert.equal(html.includes('joinButton'),false);
 }finally{child.kill('SIGTERM');fs.rmSync(dir,{recursive:true,force:true})}
