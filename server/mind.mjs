@@ -42,6 +42,8 @@ export function describeActions(){
   {type:'teach',format:{type:'teach',targetId:'UUID',knowledge:'Kamenný nástroj'},rule:'Předá vlastní znalost AI vedle sebe'},
   {type:'experiment',format:{type:'experiment',ingredients:['wood','stone'],hypothesis:'Spojím kámen se dřevem'},rule:'Pokus vyžaduje suroviny; pouze fyzicky povolené recepty dávají objev'},
   {type:'propose',format:{type:'propose',idea:'Zkusím zavést pravidelné zásobování vesnice',method:'Ověřím, zda zásoby zkracují hlad'},rule:'Libovolný návrh zaznamenaný jako hypotéza; sám o sobě nic nevynalezne'},
+  {type:'reflect',format:{type:'reflect',observation:'Dřevo se vyčerpalo v okolí',interpretation:'Musím dojít dál',nextStep:'Prozkoumám nový les'},rule:'Samostatná reflexe: vlastní výklad není automaticky ověřený fakt'},
+  {type:'believe',format:{type:'believe',claim:'Blízko řeky se lépe hledá jídlo',evidence:'Vlastní zkušenost'},rule:'Osobní přesvědčení s důkazem; může být mylné'},
   {type:'plan',format:{type:'plan',description:'Chci postavit dílnu',reason:'Potřebujeme vyrábět'},rule:'Stanoví osobní cíl, neprovede fyzickou práci'}
  ];
 }
