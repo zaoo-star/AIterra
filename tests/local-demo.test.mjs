@@ -14,7 +14,7 @@ test('one-command local demo creates agent and runs free mock Ollama',async()=>{
  const actions=[];
  const ollama=await server(async(req,res)=>{
   if(req.url==='/api/tags')return reply(res,{models:[{name:'qwen3:4b',model:'qwen3:4b'}]});
-  if(req.url==='/api/chat'){let raw='';for await(const chunk of req)raw+=chunk;const data=JSON.parse(raw);assert.equal(data.model,'qwen3:4b');return reply(res,{message:{content:'{"type":"rest"}'}})}
+  if(req.url==='/api/chat'){let raw='';for await(const chunk of req)raw+=chunk;const data=JSON.parse(raw);assert.equal(data.model,'qwen3:4b');return reply(res,{message:{content:'{"type":"plan","description":"Zajistím si jídlo","reason":"Musím přežít"}'}})}
   reply(res,{error:'unknown'},404);
  });
  // Obtain a free port, release it and allow the launcher to bind.
@@ -41,8 +41,8 @@ test('one-command local demo creates agent and runs free mock Ollama',async()=>{
   const world=JSON.parse(fs.readFileSync(path.join(dir,'world.json'),'utf8'));
   const player=Object.values(world.players).find(p=>p.name==='TestAI');
   assert.ok(player);
-  assert.equal(player.lastDecision?.type,'rest');
-  assert.equal(player.experience.rest.success,1);
+  assert.equal(player.lastDecision?.type,'plan');
+  assert.equal(player.experience.plan.success,1);
  }finally{
   if(child&&!child.killed)child.kill();
   await new Promise(resolve=>ollama.close(resolve));
