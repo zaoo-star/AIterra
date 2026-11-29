@@ -41,6 +41,8 @@ await new Promise(r=>setTimeout(r,900));
 r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'plan',description:'Chci postavit chatu',reason:'Potřebuji přístřeší'})});assert.equal(r.status,200);
 r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const after=await r.json();
 assert.equal(after.person.goals[0].description,'Chci postavit chatu');
+assert.ok(Array.isArray(after.person.recentCommands));
+assert.equal(after.person.recentCommands[0].type,'plan');
 r=await fetch(base+'/api/world');w=await r.json();
 assert.equal(w.people[0].commands[0].command.type,'plan');
 assert.equal(w.people[0].commands[0].status,'přijato');
@@ -58,12 +60,21 @@ r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '
 r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const insufficient=await r.json();assert.equal(insufficient.person.inventory.clay,0);assert.equal(insufficient.person.inventory.stone,0);
 
 await new Promise(r=>setTimeout(r,900));
+r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'rest'})});
+assert.equal(r.status,409);
+r=await fetch(base+'/api/world');w=await r.json();
+assert.equal(w.people[0].commands[0].command.type,'rest');
+assert.equal(w.people[0].commands[0].status,'odmítnuto');
+assert.match(w.people[0].commands[0].reason,/energie/);
+await new Promise(r=>setTimeout(r,900));
 r=await fetch(base+'/api/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({type:'schedule',reason:'Prověřím odpočinek',steps:[{type:'rest'},{type:'rest'}]})});assert.equal(r.status,200);
 r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const scheduled=await r.json();assert.equal(scheduled.person.activeRoutine.remaining,2);
 await new Promise(r=>setTimeout(r,2300));
 r=await fetch(base+'/api/agent/context',{headers:{Authorization:'Bearer '+token}});const running=await r.json();assert.ok(running.person.activeRoutine===null||running.person.activeRoutine.remaining<2);
 assert.ok(fs.existsSync(path.join(dir,'world.json')));
 const html=await (await fetch(base+'/')).text();assert.equal(html.includes('AIterra'),true);assert.equal(html.includes('Poslední příkazy od AI'),true);
+assert.equal(html.includes('id="commandPanel"'),true);
+assert.equal(html.includes('id="commandMore"'),true);
 assert.equal(html.includes('id="villagerSelect"'),true);
 assert.equal(html.includes("$('villagerSelect').addEventListener('change'"),true);assert.equal(html.includes('data-move='),false);assert.equal(html.includes('joinButton'),false);
 }finally{child.kill('SIGTERM');fs.rmSync(dir,{recursive:true,force:true})}
