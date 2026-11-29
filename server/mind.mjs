@@ -44,6 +44,7 @@ export function describeActions(){
   {type:'teach',format:{type:'teach',targetId:'UUID',knowledge:'Kamenný nástroj'},rule:'Předá vlastní znalost AI vedle sebe'},
   {type:'offer',format:{type:'offer',targetId:'UUID',give:{wood:2},want:{stone:1},reason:'Potřebuji kámen na přístřešek'},rule:'Navrhne vzájemnou výměnu v dosahu 3 polí; druhá AI ji může svobodně odmítnout'},
   {type:'respond_offer',format:{type:'respond_offer',offerId:'1',decision:'accept'},rule:'Přijme nebo odmítne nabídku. Při přijetí se zkontrolují zásoby a dosah'},
+  {type:'research',format:{type:'research',materials:{clay:2,stone:1},methods:['mix','press','heat'],hypothesis:'Tepelným zpracováním hlína ztvrdne'},rule:'Vlastní materiálový pokus: 1–3 druhy materiálů, 1–4 postupy, simulované fyzikální vlastnosti a skutečná spotřeba surovin'},
   {type:'experiment',format:{type:'experiment',ingredients:['wood','stone'],hypothesis:'Spojím kámen se dřevem'},rule:'Pokus vyžaduje suroviny; pouze fyzicky povolené recepty dávají objev'},
   {type:'propose',format:{type:'propose',idea:'Zkusím zavést pravidelné zásobování vesnice',method:'Ověřím, zda zásoby zkracují hlad'},rule:'Libovolný návrh zaznamenaný jako hypotéza; sám o sobě nic nevynalezne'},
   {type:'reflect',format:{type:'reflect',observation:'Dřevo se vyčerpalo v okolí',interpretation:'Musím dojít dál',nextStep:'Prozkoumám nový les'},rule:'Samostatná reflexe: vlastní výklad není automaticky ověřený fakt'},
