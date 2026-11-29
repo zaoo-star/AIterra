@@ -15,11 +15,18 @@ const PORT=Number(process.env.PORT||3000);
 const MAX_CALLS=process.env.AGENT_MAX_CALLS||(IS_CLAUDE?'3':'12');
 const INTERVAL=process.env.AGENT_INTERVAL_MS||'15000';
 const CHARACTER=process.env.AITERRA_NAME||'Ada';
+const SECOND_PROVIDER=(process.env.AITERRA_SECOND_AI||'').toLowerCase();
+const ADD_CLAUDE=SECOND_PROVIDER==='claude'||SECOND_PROVIDER==='anthropic';
+if(SECOND_PROVIDER&&!ADD_CLAUDE)throw Error('AITERRA_SECOND_AI podporuje zatím jen claude');
+const SECOND_NAME=process.env.AITERRA_SECOND_NAME||'Claude';
+const SECOND_MODEL=process.env.AITERRA_SECOND_MODEL||'claude-haiku-4-5';
+const SECOND_MAX_CALLS=process.env.AITERRA_SECOND_MAX_CALLS||'3';
 const WORLD_URL='http://127.0.0.1:'+PORT;
 const OLLAMA_URL=process.env.AITERRA_OLLAMA_URL||'http://127.0.0.1:11434';
 if(!IS_CLAUDE&&!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(OLLAMA_URL))throw Error('Ollama musí být na lokálním počítači.');
 const ADMIN_KEY=crypto.randomBytes(32).toString('hex');
-let server=null,runner=null,shuttingDown=false;
+let server=null,shuttingDown=false;
+const runners=new Set();
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function getJson(url,options={}){
  const response=await fetch(url,{...options,signal:AbortSignal.timeout(10000)});
@@ -30,16 +37,17 @@ async function getJson(url,options={}){
 function shutdown(){
  if(shuttingDown)return;
  shuttingDown=true;
- if(runner&&!runner.killed)runner.kill('SIGTERM');
+ for(const runner of runners)if(!runner.killed)runner.kill('SIGTERM');
  if(server&&!server.killed)server.kill('SIGTERM');
 }
 process.on('SIGINT',shutdown);
 process.on('SIGTERM',shutdown);
 async function main(){
  console.log(IS_CLAUDE?'AIterra – Claude přes Anthropic API (placená volání)':'AIterra – místní AI bez placeného API');
- if(IS_CLAUDE){
+ if(IS_CLAUDE||ADD_CLAUDE){
   if(!API_KEY)throw Error('Chybí ANTHROPIC_API_KEY. Zadej API klíč jako proměnnou prostředí ve svém PowerShellu; nikdy ho nevkládej do hry ani na GitHub.');
- }else{
+ }
+ if(!IS_CLAUDE){
   let tags;
   try{tags=await getJson(OLLAMA_URL+'/api/tags')}
   catch{throw Error('Ollama neodpovídá. Nainstaluj ji z https://ollama.com/download/windows, zapni aplikaci a spusť: ollama pull '+MODEL)}
@@ -62,21 +70,37 @@ async function main(){
  }
  const current=await getJson(WORLD_URL+'/api/world');
  const taken=new Set(current.people.map(p=>p.name.toLowerCase()));
- let name=CHARACTER;
- for(let i=2;taken.has(name.toLowerCase())&&i<200;i++)name=CHARACTER.slice(0,20)+' '+i;
- if(taken.has(name.toLowerCase()))throw Error('Nedokážu najít volné jméno pro nového agenta.');
- const joined=await getJson(WORLD_URL+'/api/agents/register',{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':ADMIN_KEY},body:JSON.stringify({name})});
- console.log('Vesničan:',joined.name,'| Sleduj ho na http://localhost:'+PORT);
- console.log('Model:',MODEL,'| Rozhodnutí maximálně:',MAX_CALLS,'| Zdroj:',IS_CLAUDE?'Claude API':'Ollama');
- console.log('Po ukončení běhu AI server vypnu. Uložený svět v data/world.json zůstane zachovaný.');
- runner=spawn(process.execPath,['agent-bridge/runner.mjs'],{cwd:ROOT,env:{
-   ...process.env,AI_PROVIDER:IS_CLAUDE?'anthropic':'ollama',AI_MODEL:MODEL,
-   ...(IS_CLAUDE?{ANTHROPIC_API_KEY:API_KEY}:{AI_CHAT_URL:OLLAMA_URL+'/api/chat'}),
+ async function createAgent(preferred){
+  let name=preferred;
+  for(let i=2;taken.has(name.toLowerCase())&&i<200;i++)name=preferred.slice(0,20)+' '+i;
+  if(taken.has(name.toLowerCase()))throw Error('Nedokážu najít volné jméno agenta '+preferred);
+  const joined=await getJson(WORLD_URL+'/api/agents/register',{method:'POST',
+   headers:{'Content-Type':'application/json','x-admin-key':ADMIN_KEY},body:JSON.stringify({name})});
+  taken.add(name.toLowerCase());
+  return joined;
+ }
+ function launchAgent(joined,provider,model,maxCalls){
+  console.log('Vesničan:',joined.name,'| Model:',model,'| Rozhodnutí maximálně:',maxCalls,'| Zdroj:',provider);
+  const runner=spawn(process.execPath,['agent-bridge/runner.mjs'],{cwd:ROOT,env:{
+   ...process.env,AI_PROVIDER:provider,AI_MODEL:model,
+   ...(provider==='ollama'?{AI_CHAT_URL:OLLAMA_URL+'/api/chat'}:{ANTHROPIC_API_KEY:API_KEY}),
    AITERRA_WORLD_URL:WORLD_URL,AITERRA_AGENT_TOKEN:joined.token,
-   AGENT_MAX_CALLS:String(MAX_CALLS),AGENT_INTERVAL_MS:String(INTERVAL)
+   AGENT_MAX_CALLS:String(maxCalls),AGENT_INTERVAL_MS:String(INTERVAL)
   },stdio:'inherit'});
- const code=await new Promise(resolve=>runner.once('exit',resolve));
- if(!shuttingDown&&code!==0)throw Error('Agent se ukončil s chybou: '+code);
+  runners.add(runner);
+  return new Promise(resolve=>runner.once('exit',code=>{runners.delete(runner);resolve({name:joined.name,code})}));
+ }
+ const first=await createAgent(CHARACTER);
+ const launched=[launchAgent(first,IS_CLAUDE?'anthropic':'ollama',MODEL,MAX_CALLS)];
+ if(ADD_CLAUDE){
+  const second=await createAgent(SECOND_NAME);
+  launched.push(launchAgent(second,'anthropic',SECOND_MODEL,SECOND_MAX_CALLS));
+  console.log('Ve stejném světě nyní žijí dvě nezávislé AI: '+first.name+' a '+second.name+'.');
+ }
+ console.log('Sleduj společný svět na http://localhost:'+PORT);
+ console.log('Po dokončení běhů AI server vypnu. Uložený svět v data/world.json zůstane zachovaný.');
+ const results=await Promise.all(launched);
+ for(const result of results)if(!shuttingDown&&result.code!==0)throw Error('Agent '+result.name+' se ukončil s chybou: '+result.code);
 }
 try{await main()}catch(error){console.error('\nChyba:',error.message);process.exitCode=1}
 finally{
