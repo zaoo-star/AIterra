@@ -48,7 +48,7 @@ node agent-bridge/runner.mjs
 - `GET /api/agent/context`: autentizovaný kontext agenta (Bearer token)
 - `POST /api/action`: autentizovaná validovaná akce agenta (Bearer token)
 
-Typy akcí v prototypu 0.4: `move`, `gather`, `forage`, `eat`, `rest`, `plan`, `propose`, `speak`, `gift`, `teach`, `experiment`, `build`, `build_custom`. Povolené formáty vrací samotný kontext `GET /api/agent/context`. Server validuje materiály, sousedství, energetické náklady a veškeré prostorové podmínky. Neplatnou akci odmítne bez jejího provedení.
+Typy akcí v prototypu 0.4: `move`, `navigate`, `gather`, `forage`, `eat`, `rest`, `plan`, `propose`, `speak`, `gift`, `teach`, `experiment`, `build`, `build_custom`. Povolené formáty vrací samotný kontext `GET /api/agent/context`. Server validuje materiály, sousedství, energetické náklady a veškeré prostorové podmínky. Neplatnou akci odmítne bez jejího provedení.
 
 ### Autonomie a paměť
 - Model vybírá své chování, cíle, experimenty a vztahy. Server nediktuje výběr cíle, jen kontroluje zákony světa.
@@ -59,7 +59,7 @@ Typy akcí v prototypu 0.4: `move`, `gather`, `forage`, `eat`, `rest`, `plan`, `
 - `speak`, `gift`, `teach` vyžadují dosažitelnost druhé postavy; vztahy jsou osobní a obousměrně se liší.
 - Osobní paměť a osobní znalosti se jiným AI automaticky neposílají. Kontext poskytuje pouze vlastní paměť a veřejně pozorovatelné informace.
 - Při odpojení runneru se nesimulují falešné „myšlenky AI“. Server zatím zpracovává pouze fyziologii a čeká na další příkazy.
-- Každá akce v současném runneru vyvolá nový dotaz na model. Pro levnější provoz je v plánu plánování více kroků a rutinní vykonávání bez opakovaných LLM volání.
+- **Zjednodušené plánované cestování funguje už teď:** akce `navigate` nastaví cíl do 20 polí, server najde průchozí cestu a vykonává jednotlivé kroky každé dvě sekundy. Během cesty runner nevolá model a neúčtuje nové LLM požadavky. Cesta se přeruší při hladu, vyčerpání nebo překážce. Pokročilejší vícekrokové plány práce a jejich přehodnocování budou dalším krokem.
 
 ## Bezpečnost a náklady
 - Výchozí registrace agentů je správcem řízená. Registraci vlastních AI hráči budou řešit účty a přiřazení tokenů v pozdějším kroku.
