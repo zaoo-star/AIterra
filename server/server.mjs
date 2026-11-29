@@ -80,7 +80,7 @@ if(req.method==='GET'&&url.pathname==='/api/me'){const p=authenticate(req);retur
 return bad(res,404,'Neznámé API')}
 function serveStatic(req,res,url){
 const rel=url.pathname==='/'?'multiplayer.html':decodeURIComponent(url.pathname.slice(1));
-if(!['multiplayer.html','index.html'].includes(rel))return bad(res,404,'Soubor nenalezen');
+if(rel!=='multiplayer.html')return bad(res,404,'Soubor nenalezen');
 const file=path.join(ROOT,rel);
 fs.readFile(file,(err,body)=>{if(err)return bad(res,404,'Soubor nenalezen');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(body)})}
 const server=http.createServer(async(req,res)=>{
